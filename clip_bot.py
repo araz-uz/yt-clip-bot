@@ -24,11 +24,15 @@ def get_latest_video(channel_id):
             return {"title": entry.title, "url": entry.link, "id": entry.yt_videoid}
     return None
 
-# 3. Download video with yt-dlp (using cookies.txt + flexible format)
+# 3. Download video with yt-dlp (using cookies.txt + Deno EJS solver)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
-    cmd = ["yt-dlp"]
+    cmd = [
+        "yt-dlp",
+        "--js-runtimes", "deno",
+        "--remote-components", "ejs:github",
+    ]
     if os.path.exists("cookies.txt"):
         size = os.path.getsize("cookies.txt")
         print(f"cookies.txt found ({size} bytes)")
