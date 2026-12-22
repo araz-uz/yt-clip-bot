@@ -71,15 +71,67 @@ Transcript:
     raw = response.text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
     return json.loads(raw)
 
-# 5. Cut & crop to 9:16 vertical Short with FFmpeg
-def cut_vertical_clip(input_file, start, end, out_file):
+# Helper: Format seconds to SRT timestamp (HH:MM:SS,mmm)
+def format_srt_time(seconds):
+    seconds = max(0.0, float(seconds))
+    hrs = int(seconds // 3600)
+    mins = int((seconds % 3600) // 60)
+    secs = int(seconds % 60)
+    millis = int((seconds - int(seconds)) * 1000)
+    return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
+
+# Helper: Build a shifted .srt subtitle file for a single clip
+def create_clip_srt(segments, start, end, srt_path):
+    clip_start = float(start)
+    clip_end = float(end)
+    lines = []
+    idx = 1
+
+    for seg in segments:
+        s_start = float(seg["start"])
+        s_end = float(seg["end"])
+        text = seg["text"].strip()
+        if not text:
+            continue
+        # Only keep segments overlapping this clip window
+        if s_end <= clip_start or s_start >= clip_end:
+            continue
+
+        rel_start = max(0.0, s_start - clip_start)
+        rel_end = min(clip_end - clip_start, s_end - clip_start)
+        if rel_end <= rel_start:
+            continue
+
+        lines.append(
+            f"{idx}\n{format_srt_time(rel_start)} --> {format_srt_time(rel_end)}\n{text}\n"
+        )
+        idx += 1
+
+    with open(srt_path, "w", encoding="utf-8") as f:
+        f.write("\n".join(lines))
+    return idx > 1
+
+# 5. Cut, crop to 9:16 vertical 1080p, and burn in subtitles with FFmpeg
+def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     duration = max(1, float(end) - float(start))
+    vf = "crop=ih*9/16:ih,scale=1080:1920:flags=lanczos,unsharp=5:5:0.8:5:5:0.0"
+
+    if srt_file and os.path.exists(srt_file):
+        # Escape path for FFmpeg subtitles filter
+        safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
+        style = (
+            "FontName=DejaVu Sans,FontSize=20,Bold=1,"
+            "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
+            "BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=120"
+        )
+        vf += f",subtitles='{safe_srt}':force_style='{style}'"
+
     subprocess.run([
         "ffmpeg", "-y",
         "-ss", str(start),
         "-i", input_file,
         "-t", str(duration),
-        "-vf", "crop=ih*9/16:ih,scale=1080:1920:flags=lanczos,unsharp=5:5:0.8:5:5:0.0",
+        "-vf", vf,
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
         "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "192k", out_file
@@ -105,12 +157,26 @@ def main():
         download_video(video["url"], "input.mp4")
 
         result = model.transcribe("input.mp4")
-        clips = pick_clips(result["segments"])
+        segments = result["segments"]
+        clips = pick_clips(segments)
 
         for i, clip in enumerate(clips[:3], start=1):
             out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
-            print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s")
-            cut_vertical_clip("input.mp4", clip["start"], clip["end"], out_name)
+            srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
+
+            has_subs = create_clip_srt(segments, clip["start"], clip["end"], srt_name)
+            print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
+            cut_vertical_clip(
+                "input.mp4",
+                clip["start"],
+                clip["end"],
+                out_name,
+                srt_file=srt_name if has_subs else None
+            )
+
+            # Remove temp .srt so only .mp4 Shorts are uploaded in the artifact
+            if os.path.exists(srt_name):
+                os.remove(srt_name)
 
 if __name__ == "__main__":
     main()
