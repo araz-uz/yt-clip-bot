@@ -39,7 +39,7 @@ def download_video(url, out_path="input.mp4"):
         if size > 50:
             cmd += ["--cookies", "cookies.txt"]
     cmd += [
-        "-f", "bestvideo+bestaudio/best",
+        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
         "--merge-output-format", "mp4",
         "-o", out_path, url
     ]
