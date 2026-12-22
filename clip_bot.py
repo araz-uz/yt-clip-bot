@@ -120,9 +120,9 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
         # Escape path for FFmpeg subtitles filter
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
-            "FontName=DejaVu Sans,FontSize=20,Bold=1,"
+            "FontName=DejaVu Sans,FontSize=11,Bold=1,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-            "BorderStyle=1,Outline=2,Shadow=1,Alignment=2,MarginV=120"
+            "BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=35"
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
 
