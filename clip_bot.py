@@ -15,6 +15,17 @@ def get_channel_ids():
             if line.strip() and not line.strip().startswith("#")
         ]
 
+# Track already-clipped video IDs to avoid duplicates
+def load_processed(path="processed.txt"):
+    if not os.path.exists(path):
+        return set()
+    with open(path, "r", encoding="utf-8") as f:
+        return {line.strip() for line in f if line.strip()}
+
+def save_processed(video_id, path="processed.txt"):
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(f"{video_id}\n")
+
 # 2. Get the latest LONG video URL from YouTube RSS (skips /shorts/)
 def get_latest_video(channel_id):
     rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
@@ -144,6 +155,9 @@ def main():
         print("No channel IDs found in channels.txt yet. Add a UC... ID to start.")
         return
 
+    processed = load_processed()
+    print(f"Loaded {len(processed)} previously processed video(s).")
+
     print("Loading Whisper base model...")
     model = whisper.load_model("base")
 
@@ -151,6 +165,10 @@ def main():
         video = get_latest_video(ch_id)
         if not video:
             print(f"No long-form videos found for {ch_id}")
+            continue
+
+        if video["id"] in processed:
+            print(f"Skipping already processed video: {video['title']} ({video['id']})")
             continue
 
         print(f"Processing: {video['title']} ({video['url']})")
@@ -177,6 +195,9 @@ def main():
             # Remove temp .srt so only .mp4 Shorts are uploaded in the artifact
             if os.path.exists(srt_name):
                 os.remove(srt_name)
+
+        save_processed(video["id"])
+        processed.add(video["id"])
 
 if __name__ == "__main__":
     main()
