@@ -1,0 +1,41 @@
+name: YouTube Clip Bot
+
+on:
+  workflow_dispatch: # Lets you click a button to run it manually anytime
+  schedule:
+    - cron: "0 */6 * * *" # Runs automatically every 6 hours
+
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install yt-dlp feedparser openai-whisper google-genai
+
+      - name: Run Clip Bot
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python clip_bot.py
+
+      - name: Upload finished Shorts
+        uses: actions/upload-artifact@v4
+        with:
+          name: generated-shorts
+          path: output_clips/*.mp4
+          if-no-files-found: ignore
