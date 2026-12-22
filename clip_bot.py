@@ -15,16 +15,16 @@ def get_channel_ids():
             if line.strip() and not line.strip().startswith("#")
         ]
 
-# 2. Get the latest video URL from YouTube RSS
+# 2. Get the latest LONG video URL from YouTube RSS (skips /shorts/)
 def get_latest_video(channel_id):
     rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
     feed = feedparser.parse(rss_url)
-    if not feed.entries:
-        return None
-    latest = feed.entries[0]
-    return {"title": latest.title, "url": latest.link, "id": latest.yt_videoid}
+    for entry in feed.entries:
+        if "/shorts/" not in entry.link:
+            return {"title": entry.title, "url": entry.link, "id": entry.yt_videoid}
+    return None
 
-# 3. Download video with yt-dlp (using cookies if available)
+# 3. Download video with yt-dlp (using cookies.txt)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
@@ -90,7 +90,7 @@ def main():
     for ch_id in channels:
         video = get_latest_video(ch_id)
         if not video:
-            print(f"No videos found for {ch_id}")
+            print(f"No long-form videos found for {ch_id}")
             continue
 
         print(f"Processing: {video['title']} ({video['url']})")
