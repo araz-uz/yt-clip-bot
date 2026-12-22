@@ -1,0 +1,1 @@
+# Paste one YouTube Channel ID per line (starts with UC...)
