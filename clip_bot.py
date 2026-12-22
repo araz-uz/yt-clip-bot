@@ -224,4 +224,46 @@ def main():
             print(f"No long-form videos found for {ch_id}")
             continue
 
-        if video["id"]
+        if video["id"] in processed:
+            print(f"Skipping already processed video: {video['title']} ({video['id']})")
+            continue
+
+        print(f"Processing: {video['title']} ({video['url']})")
+        download_video(video["url"], "input.mp4")
+
+        result = model.transcribe("input.mp4")
+        segments = result["segments"]
+        clips = pick_clips(segments)
+
+        for i, clip in enumerate(clips[:3], start=1):
+            out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
+            srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
+
+            has_subs = create_clip_srt(segments, clip["start"], clip["end"], srt_name)
+            print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
+            cut_vertical_clip(
+                "input.mp4",
+                clip["start"],
+                clip["end"],
+                out_name,
+                srt_file=srt_name if has_subs else None
+            )
+
+            # Remove temp .srt so only .mp4 Shorts are uploaded in the artifact
+            if os.path.exists(srt_name):
+                os.remove(srt_name)
+
+            clip_title = clip.get("title") or f"{video['title']} - Clip {i}"
+            upload_to_youtube(
+                youtube,
+                video_path=out_name,
+                title=clip_title,
+                description=f"{clip_title}\n\n#Shorts",
+                privacy="unlisted",  # Switch to "public" after confirming your first test upload
+            )
+
+        save_processed(video["id"])
+        processed.add(video["id"])
+
+if __name__ == "__main__":
+    main()
