@@ -24,14 +24,18 @@ def get_latest_video(channel_id):
     latest = feed.entries[0]
     return {"title": latest.title, "url": latest.link, "id": latest.yt_videoid}
 
-# 3. Download video with yt-dlp
+# 3. Download video with yt-dlp (using cookies if available)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
-    subprocess.run([
-        "yt-dlp", "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]",
+    cmd = ["yt-dlp"]
+    if os.path.exists("cookies.txt") and os.path.getsize("cookies.txt") > 0:
+        cmd += ["--cookies", "cookies.txt"]
+    cmd += [
+        "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]",
         "-o", out_path, url
-    ], check=True)
+    ]
+    subprocess.run(cmd, check=True)
     return out_path
 
 # 4. Ask Gemini to pick the top 3 engaging 30-60s clips
