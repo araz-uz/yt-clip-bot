@@ -196,3 +196,32 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
         "ffmpeg", "-y",
         "-ss", str(start),
         "-i", input_file,
+        "-t", str(duration),
+        "-vf", vf,
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", out_file
+    ], check=True)
+
+def main():
+    os.makedirs("output_clips", exist_ok=True)
+    channels = get_channel_ids()
+    if not channels:
+        print("No channel IDs found in channels.txt yet. Add a UC... ID to start.")
+        return
+
+    processed = load_processed()
+    print(f"Loaded {len(processed)} previously processed video(s).")
+
+    youtube = get_youtube_client()
+
+    print("Loading Whisper base model...")
+    model = whisper.load_model("base")
+
+    for ch_id in channels:
+        video = get_latest_video(ch_id)
+        if not video:
+            print(f"No long-form videos found for {ch_id}")
+            continue
+
+        if video["id"]
