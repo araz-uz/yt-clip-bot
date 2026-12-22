@@ -31,7 +31,11 @@ jobs:
       - name: Run Clip Bot
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python clip_bot.py
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          echo "$YT_COOKIES" > cookies.txt
+          python clip_bot.py
+          rm -f cookies.txt
 
       - name: Upload finished Shorts
         uses: actions/upload-artifact@v4
