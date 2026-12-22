@@ -24,21 +24,19 @@ def get_latest_video(channel_id):
             return {"title": entry.title, "url": entry.link, "id": entry.yt_videoid}
     return None
 
-# 3. Download video with yt-dlp (using cookies.txt + mobile client fallback)
+# 3. Download video with yt-dlp (using cookies.txt + flexible format)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
-    cmd = [
-        "yt-dlp",
-        "--extractor-args", "youtube:player_client=android,web",
-    ]
+    cmd = ["yt-dlp"]
     if os.path.exists("cookies.txt"):
         size = os.path.getsize("cookies.txt")
         print(f"cookies.txt found ({size} bytes)")
         if size > 50:
             cmd += ["--cookies", "cookies.txt"]
     cmd += [
-        "-f", "bestvideo[ext=mp4][height<=1080]+bestaudio[ext=m4a]/best[ext=mp4]",
+        "-f", "bestvideo+bestaudio/best",
+        "--merge-output-format", "mp4",
         "-o", out_path, url
     ]
     subprocess.run(cmd, check=True)
