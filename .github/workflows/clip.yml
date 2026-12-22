@@ -28,6 +28,11 @@ jobs:
           pip install --upgrade pip
           pip install yt-dlp feedparser openai-whisper google-genai
 
+      - name: Install Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+          
       - name: Run Clip Bot
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
