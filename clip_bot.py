@@ -79,10 +79,10 @@ def cut_vertical_clip(input_file, start, end, out_file):
         "-ss", str(start),
         "-i", input_file,
         "-t", str(duration),
-        "-vf", "crop=ih*9/16:ih,scale=1080:1920",
-        "-c:v", "libx264", "-preset", "fast", "-crf", "23",
-        "-c:a", "aac", "-b:a", "128k",
-        out_file
+        "-vf", "crop=ih*9/16:ih,scale=1080:1920:flags=lanczos,unsharp=5:5:0.8:5:5:0.0",
+        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+        "-pix_fmt", "yuv420p",
+        "-c:a", "aac", "-b:a", "192k", out_name
     ], check=True)
 
 def main():
