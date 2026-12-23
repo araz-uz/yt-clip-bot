@@ -254,7 +254,7 @@ def download_video(url, out_path="input.mp4"):
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
 # Helper: Use FFmpeg silencedetect to find a real quiet pause in the audio waveform
-def find_nearest_silence(audio_file, window_start, window_end, noise_db="-30dB", min_dur=0.25, prefer="first"):
+def find_nearest_silence(audio_file, window_start, window_end, noise_db="-24dB", min_dur=0.15, prefer="first"):
     window_start = max(0.0, float(window_start))
     dur = max(0.5, float(window_end) - window_start)
     cmd = [
@@ -269,16 +269,11 @@ def find_nearest_silence(audio_file, window_start, window_end, noise_db="-30dB",
     output = proc.stderr or ""
 
     starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", output)]
-    ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", output)]
 
     if not starts:
         return None
 
-    silences = []
-    for idx, s in enumerate(starts):
-        e = ends[idx] if idx < len(ends) else s + min_dur
-        midpoint = window_start + (s + e) / 2.0
-        silences.append(midpoint)
+    silences = [window_start + s + 0.08 for s in starts]
 
     if prefer == "last":
         return silences[-1]
@@ -309,7 +304,7 @@ def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=
         if all_words:
             after_words = [w for w in all_words if float(w["end"]) >= end and (float(w["end"]) - snapped_start) <= 58.0]
             if after_words:
-                snapped_end = float(after_words[0]["end"]) + 0.35
+                snapped_end = float(after_words[0]["end"]) + 0.12
 
     if max_duration:
         snapped_end = min(snapped_end, float(max_duration))
