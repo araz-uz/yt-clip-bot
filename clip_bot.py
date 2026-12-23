@@ -246,13 +246,14 @@ SELECTION RULES (CRITICAL FOR VIEWS & RETENTION):
 - Every clip MUST be between 25 and 58 seconds long.
 - Start immediately on a STRONG HOOK (shock, tension, bold claim, funny moment, high stakes, or question) — NO slow greetings or filler intros.
 - End on a clean payoff, punchline, reveal, or cliffhanger that encourages replays and comments.
-- Prefer moments that are 100% self-contained and understandable without watching the full video.
+- Prefer moments that are self-contained and understandable without watching the full video.
+- Keep the tone positive and focused on the product/home.
 
 METADATA RULES (FOR MAXIMUM CTR, LIKES & COMMENTS):
 - "title": Punchy, curiosity-driven title under 58 characters. Use simple, high-impact language. Do NOT include #Shorts, quotes, or clickbait lies.
 - "hook_line": A 3-6 word teaser phrase summarizing the clip.
-- "description": 1-2 short, punchy sentences teasing what happens without spoiling the ending.
-- "comment_prompt": One short, polarizing or curiosity-sparking question directly tied to this clip that makes viewers want to comment (e.g., "Would you actually take that deal? 👇").
+- "description": 1-2 short, punchy sentences teasing what happens without spoiling the ending. Never mention stocks, investing, or trading ticker symbols.
+- "comment_prompt": One short, polarizing or curiosity-sparking question directly tied to this clip that makes viewers want to comment (e.g., "Would you actually live in this? 👇").
 - "hashtags": 4-5 targeted hashtags (lowercase, include niche terms + #shorts).
 - "tags": 8-12 high-search-volume SEO keyword tags (no # symbol, 1-3 words each).
 - "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
@@ -262,13 +263,13 @@ Example:
 [{{
   "start": 12.0,
   "end": 52.0,
-  "title": "He actually risked everything on this shot",
-  "hook_line": "One shot changes everything",
-  "description": "Nobody in the room thought he would actually pull this off on the first try.",
-  "comment_prompt": "Be honest — would you have taken that risk or walked away? 👇",
-  "hashtags": ["#challenge", "#viral", "#crazy", "#shorts"],
-  "tags": ["challenge", "high stakes", "viral moment", "epic fail", "youtube shorts"],
-  "category": "entertainment"
+  "title": "Inside the foldable Boxabl Casita home",
+  "hook_line": "One box unfolds into a home",
+  "description": "See how this factory-made Boxabl Casita unfolds into a full living space.",
+  "comment_prompt": "Be honest — would you live in a foldable home? 👇",
+  "hashtags": ["#boxabl", "#tinyhome", "#viral", "#shorts"],
+  "tags": ["boxabl", "casita", "foldable home", "tiny house", "youtube shorts"],
+  "category": "tech"
 }}]
 
 Transcript:
@@ -344,7 +345,12 @@ def create_clip_srt(segments, start, end, srt_path):
     for seg in segments:
         s_start = float(seg["start"])
         s_end = float(seg["end"])
-        text = seg["text"].strip()
+        text = re.sub(
+            r"\bbox\s*a?\s*(ble|bel|bell|bill|able)\b",
+            "BOXABL",
+            seg["text"].strip(),
+            flags=re.IGNORECASE,
+        )
         if not text:
             continue
         if s_end <= clip_start or s_start >= clip_end:
@@ -481,11 +487,13 @@ def main():
                 normalized_hashtags.append(h.lower().replace(" ", ""))
             if "#shorts" not in normalized_hashtags:
                 normalized_hashtags.append("#shorts")
+            if "#boxabl" not in normalized_hashtags:
+                normalized_hashtags.append("#boxabl")
             hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
 
             full_description = (
                 f"{clip_desc}\n\n"
-                f"{comment_prompt}\n\n"
+                f"Featuring @boxabl Casita foldable home! {comment_prompt}\n\n"
                 f"Follow for daily viral moments!\n\n"
                 f"{hashtag_line}\n\n"
                 f"Source: {video['url']}"
