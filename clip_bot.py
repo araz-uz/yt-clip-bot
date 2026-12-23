@@ -253,7 +253,7 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# Helper: Snap clip start/end to complete Whisper sentences so it never cuts off mid-word
+# Helper: Snap clip start/end to complete Whisper sentences (never end on a question!)
 def snap_clip_to_sentences(segments, start, end, max_duration=None):
     if not segments:
         return round(start, 1), round(end, 1)
@@ -262,7 +262,7 @@ def snap_clip_to_sentences(segments, start, end, max_duration=None):
     snapped_start = start
     closest_start_seg = min(segments, key=lambda s: abs(float(s["start"]) - start))
     if abs(float(closest_start_seg["start"]) - start) <= 2.5:
-        snapped_start = max(0.0, float(closest_start_seg["start"]) - 0.1)
+        snapped_start = max(0.0, float(closest_start_seg["start"]) - 0.15)
 
     # Find the segment containing or closest to `end`
     end_idx = 0
@@ -273,21 +273,22 @@ def snap_clip_to_sentences(segments, start, end, max_duration=None):
         if float(s["end"]) < end:
             end_idx = i
 
-    # Extend forward up to 8 seconds to finish a sentence ending in ., ?, or !
+    # Extend forward up to 15 seconds to finish a complete STATEMENT (. or !)
+    # Deliberately skip '?' so we never cut off right after a question
     snapped_end = float(segments[end_idx]["end"])
     for j in range(end_idx, len(segments)):
         seg_text = segments[j]["text"].strip()
         seg_end = float(segments[j]["end"])
         if seg_end - snapped_start > 58.0:
             break
-        if seg_end - end > 8.0:
+        if seg_end - end > 15.0:
             break
         snapped_end = seg_end
-        if seg_text.endswith((".", "!", "?")):
+        if seg_text.endswith((".", "!")):
             break
 
-    # Add a small +0.3s breathing buffer so the final word finishes cleanly
-    snapped_end += 0.3
+    # Add a +0.8s breathing buffer so the final word and pause finish naturally
+    snapped_end += 0.8
     if max_duration:
         snapped_end = min(snapped_end, float(max_duration))
 
@@ -311,7 +312,7 @@ ANTI-BORING & PACING RULES (STRICT):
 - Pick moments with BIG REACTIONS, shocking price/speed facts, mind-blowing room reveals, folding-house transformations, or funny creator energy.
 - Every clip MUST be between 30 and 50 seconds long (long enough to show the whole home and payoff, short enough to keep retention high).
 - Start on a complete, punchy hook sentence.
-- End at the END of a complete sentence — NEVER cut off mid-sentence or mid-thought.
+- End at the END of a complete statement — NEVER cut off mid-sentence or right after a question.
 - Keep the tone positive and focused on the BOXABL home (no mocking, no stock/ticker mentions).
 
 METADATA RULES:
