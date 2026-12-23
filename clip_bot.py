@@ -285,7 +285,7 @@ def main():
                 video_path=out_name,
                 title=clip_title,
                 description=f"{clip_title}\n\n#Shorts",
-                privacy="unlisted",  # Switch to "public" after confirming your first test upload
+                privacy="public",  # Switch to "public" after confirming your first test upload
             )
 
         save_processed(video["id"])
