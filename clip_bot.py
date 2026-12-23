@@ -599,4 +599,8 @@ def main():
     processed.add(video["id"])
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception as e:
+        send_telegram_alert(f"🚨 Clip Bot Crashed!\nError: {type(e).__name__}: {e}")
+        raise
