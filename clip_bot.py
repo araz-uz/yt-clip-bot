@@ -163,27 +163,45 @@ def get_latest_video(channel_id):
         }
     return None
 
-# 3. Download video with yt-dlp (using cookies.txt + Deno EJS solver)
+# 3. Download video with yt-dlp (cookies first, no-cookie fallback, strict 1080p+ only)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
-    cmd = [
+
+    base_cmd = [
         "yt-dlp",
         "--js-runtimes", "deno",
         "--remote-components", "ejs:github",
+        # Strict 1080p minimum: removes the "/bestvideo+bestaudio/best" low-res fallback
+        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio",
+        "--merge-output-format", "mp4",
+        "-o", out_path,
     ]
+
+    attempts = []
     if os.path.exists("cookies.txt"):
         size = os.path.getsize("cookies.txt")
         print(f"cookies.txt found ({size} bytes)")
         if size > 50:
-            cmd += ["--cookies", "cookies.txt"]
-    cmd += [
-        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
-        "--merge-output-format", "mp4",
-        "-o", out_path, url
-    ]
-    subprocess.run(cmd, check=True)
-    return out_path
+            attempts.append(base_cmd + ["--cookies", "cookies.txt", url])
+
+    # Fallback: try without cookies using default logged-out clients (plus android/web backup)
+    attempts.append(base_cmd + [url])
+    attempts.append(
+        base_cmd + ["--extractor-args", "youtube:player_client=android,web", url]
+    )
+
+    last_error = None
+    for i, cmd in enumerate(attempts, start=1):
+        try:
+            print(f"Download attempt {i}/{len(attempts)}...")
+            subprocess.run(cmd, check=True)
+            return out_path
+        except subprocess.CalledProcessError as e:
+            last_error = e
+            print(f"Download attempt {i} failed (or no 1080p+ stream available), trying next...")
+
+    raise last_error
 
 # 4. Ask Gemini to pick the TOP 3 viral moments + full SEO & engagement metadata
 def pick_clips(segments, source_title="", max_duration=None):
