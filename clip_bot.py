@@ -189,7 +189,7 @@ def get_latest_video(channel_id):
         }
     return None
 
-# 3. Download video with yt-dlp (cookies first, no-cookie fallback, strict 1080p+ only)
+# 3. Download video with yt-dlp (cookies first, no-cookie fallback, prefers 1080p+ with fallback)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
@@ -198,8 +198,8 @@ def download_video(url, out_path="input.mp4"):
         "yt-dlp",
         "--js-runtimes", "deno",
         "--remote-components", "ejs:github",
-        # Strict 1080p minimum: removes the "/bestvideo+bestaudio/best" low-res fallback
-        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio",
+        # Prefer 1080p+, fall back to best available quality if 1080p isn't offered
+        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
         "--merge-output-format", "mp4",
         "-o", out_path,
     ]
@@ -225,7 +225,7 @@ def download_video(url, out_path="input.mp4"):
             return out_path
         except subprocess.CalledProcessError as e:
             last_error = e
-            print(f"Download attempt {i} failed (or no 1080p+ stream available), trying next...")
+            print(f"Download attempt {i} failed, trying next...")
 
     raise last_error
 
