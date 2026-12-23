@@ -410,58 +410,50 @@ def format_srt_time(seconds):
     millis = int((seconds - int(seconds)) * 1000)
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
-# Helper: Split long transcript lines into fast 2-3 word chunks for high-retention Shorts
-def split_into_short_chunks(text, max_words=3):
-    words = text.split()
-    if len(words) <= max_words:
-        return [text]
-    return [
-        " ".join(words[i:i + max_words])
-        for i in range(0, len(words), max_words)
-    ]
-
-# Helper: Build a shifted, fast-paced .srt subtitle file with BOXABL spelling auto-fix
-def create_clip_srt(segments, start, end, srt_path):
+# Helper: Build a word-accurate .srt subtitle file locked to Whisper word_timestamps
+def create_clip_srt(segments, start, end, srt_path, max_words=3):
     clip_start = float(start)
     clip_end = float(end)
     lines = []
     idx = 1
 
+    all_words = []
     for seg in segments:
-        s_start = float(seg["start"])
-        s_end = float(seg["end"])
-        text = re.sub(
+        for w in seg.get("words", []):
+            w_start = float(w["start"])
+            w_end = float(w["end"])
+            # Skip any word that starts after the clip ends (or in the final 0.3s fade)
+            if w_end <= clip_start or w_start >= (clip_end - 0.3):
+                continue
+            word_text = w["word"].strip()
+            if not word_text:
+                continue
+            all_words.append({
+                "text": word_text,
+                "start": max(0.0, w_start - clip_start),
+                "end": min(clip_end - clip_start, w_end - clip_start),
+            })
+
+    # Group into 2-3 word chunks using exact start/end times
+    for i in range(0, len(all_words), max_words):
+        chunk = all_words[i:i + max_words]
+        chunk_text = " ".join(w["text"] for w in chunk)
+        # Fix BOXABL spelling if Whisper mishears it
+        chunk_text = re.sub(
             r"\bbox\s*a?\s*(ble|bel|bell|bill|able)\b",
             "BOXABL",
-            seg["text"].strip(),
+            chunk_text,
             flags=re.IGNORECASE,
         )
-        if not text:
-            continue
-        if s_end <= clip_start or s_start >= clip_end:
-            continue
-
-        rel_start = max(0.0, s_start - clip_start)
-        rel_end = min(clip_end - clip_start, s_end - clip_start)
-        if rel_end <= rel_start:
-            continue
-
-        chunks = split_into_short_chunks(text, max_words=3)
-        total_chars = sum(len(c) for c in chunks) or 1
-        chunk_start = rel_start
-        seg_duration = rel_end - rel_start
-
-        for chunk in chunks:
-            chunk_dur = seg_duration * (len(chunk) / total_chars)
-            chunk_end = min(rel_end, chunk_start + chunk_dur)
-            if chunk_end > chunk_start:
-                lines.append(
-                    f"{idx}\n"
-                    f"{format_srt_time(chunk_start)} --> {format_srt_time(chunk_end)}\n"
-                    f"{chunk.upper()}\n"
-                )
-                idx += 1
-            chunk_start = chunk_end
+        c_start = chunk[0]["start"]
+        c_end = chunk[-1]["end"]
+        if c_end > c_start:
+            lines.append(
+                f"{idx}\n"
+                f"{format_srt_time(c_start)} --> {format_srt_time(c_end)}\n"
+                f"{chunk_text.upper()}\n"
+            )
+            idx += 1
 
     with open(srt_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
