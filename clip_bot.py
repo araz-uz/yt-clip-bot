@@ -80,18 +80,39 @@ def upload_to_youtube(youtube, video_path, title, description="", tags=None, pri
     print(f"Uploaded to YouTube: https://youtube.com/shorts/{video_id}")
     return video_id
 
-# 2. Get the latest LONG video URL from YouTube RSS (using UULF long-form playlist)
+# 2. Get the latest LONG video URL from the channel's /videos tab (skips Shorts completely)
 def get_latest_video(channel_id):
-    if channel_id.startswith("UC"):
-        playlist_id = "UULF" + channel_id[2:]
-        rss_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={playlist_id}"
-    else:
-        rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+    videos_url = f"https://www.youtube.com/channel/{channel_id}/videos"
+    cmd = [
+        "yt-dlp",
+        "--flat-playlist",
+        "--playlist-end", "5",
+        "--dump-json",
+        "--no-warnings",
+    ]
+    if os.path.exists("cookies.txt") and os.path.getsize("cookies.txt") > 50:
+        cmd += ["--cookies", "cookies.txt"]
+    cmd.append(videos_url)
 
-    feed = feedparser.parse(rss_url)
-    for entry in feed.entries:
-        if "/shorts/" not in entry.link:
-            return {"title": entry.title, "url": entry.link, "id": entry.yt_videoid}
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    if proc.returncode != 0:
+        print(f"yt-dlp error fetching {videos_url}: {proc.stderr.strip()}")
+        return None
+
+    for line in proc.stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        data = json.loads(line)
+        vid_id = data.get("id")
+        if not vid_id:
+            continue
+        title = data.get("title", vid_id)
+        return {
+            "title": title,
+            "url": f"https://www.youtube.com/watch?v={vid_id}",
+            "id": vid_id,
+        }
     return None
 
 # 3. Download video with yt-dlp (using cookies.txt + Deno EJS solver)
