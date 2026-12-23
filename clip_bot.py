@@ -80,9 +80,14 @@ def upload_to_youtube(youtube, video_path, title, description="", tags=None, pri
     print(f"Uploaded to YouTube: https://youtube.com/shorts/{video_id}")
     return video_id
 
-# 2. Get the latest LONG video URL from YouTube RSS (skips /shorts/)
+# 2. Get the latest LONG video URL from YouTube RSS (using UULF long-form playlist)
 def get_latest_video(channel_id):
-    rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+    if channel_id.startswith("UC"):
+        playlist_id = "UULF" + channel_id[2:]
+        rss_url = f"https://www.youtube.com/feeds/videos.xml?playlist_id={playlist_id}"
+    else:
+        rss_url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+
     feed = feedparser.parse(rss_url)
     for entry in feed.entries:
         if "/shorts/" not in entry.link:
