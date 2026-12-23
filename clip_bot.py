@@ -253,71 +253,71 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# Helper: Snap clip start/end to real sentence boundaries AND natural pauses
-def snap_clip_to_sentences(segments, start, end, max_duration=None):
-    if not segments:
-        return round(start, 1), round(end, 1)
+# Helper: Use FFmpeg silencedetect to find a real quiet pause in the audio waveform
+def find_nearest_silence(audio_file, window_start, window_end, noise_db="-30dB", min_dur=0.25, prefer="first"):
+    window_start = max(0.0, float(window_start))
+    dur = max(0.5, float(window_end) - window_start)
+    cmd = [
+        "ffmpeg", "-hide_banner", "-nostats",
+        "-ss", f"{window_start:.2f}",
+        "-t", f"{dur:.2f}",
+        "-i", audio_file,
+        "-af", f"silencedetect=noise={noise_db}:d={min_dur}",
+        "-f", "null", "-"
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True)
+    output = proc.stderr or ""
 
-    # 1. Find the segment containing or closest to `start`
-    start_idx = 0
-    for i, s in enumerate(segments):
-        if float(s["start"]) <= start <= float(s["end"]):
-            start_idx = i
-            break
-        if float(s["end"]) < start:
-            start_idx = i
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", output)]
+    ends = [float(x) for x in re.findall(r"silence_end:\s*([0-9.]+)", output)]
 
-    # Walk BACKWARD (up to 6s) until the previous segment finishes a sentence
-    # or there is a natural pause (>= 0.45s) before this segment
-    snapped_start = float(segments[start_idx]["start"])
-    for k in range(start_idx, -1, -1):
-        seg_start = float(segments[k]["start"])
-        if start - seg_start > 6.0:
-            break
-        snapped_start = max(0.0, seg_start - 0.1)
-        if k == 0:
-            break
-        prev_text = segments[k - 1]["text"].strip()
-        prev_end = float(segments[k - 1]["end"])
-        pause_gap = seg_start - prev_end
-        if prev_text.endswith((".", "!", "?")) or pause_gap >= 0.45:
-            break
+    if not starts:
+        return None
 
-    # 2. Find the segment containing or closest to `end`
-    end_idx = start_idx
-    for i in range(start_idx, len(segments)):
-        if float(segments[i]["start"]) <= end <= float(segments[i]["end"]):
-            end_idx = i
-            break
-        if float(segments[i]["end"]) < end:
-            end_idx = i
+    silences = []
+    for idx, s in enumerate(starts):
+        e = ends[idx] if idx < len(ends) else s + min_dur
+        midpoint = window_start + (s + e) / 2.0
+        silences.append(midpoint)
 
-    # Walk FORWARD (up to 15s) to finish a statement (. or !) OR hit a natural pause
-    snapped_end = float(segments[end_idx]["end"])
-    for j in range(end_idx, len(segments)):
-        seg_text = segments[j]["text"].strip()
-        seg_end = float(segments[j]["end"])
-        if seg_end - snapped_start > 58.0:
-            break
-        if seg_end - end > 15.0:
-            break
-        snapped_end = seg_end
-        has_pause = (
-            j + 1 < len(segments)
-            and (float(segments[j + 1]["start"]) - seg_end) >= 0.45
-        )
-        if seg_text.endswith((".", "!")) or has_pause:
-            break
+    if prefer == "last":
+        return silences[-1]
+    return silences[0]
 
-    # Add a +0.6s breathing buffer so the final word finishes cleanly
-    snapped_end += 0.6
+# Helper: Snap clip start/end using word timestamps AND real FFmpeg audio silence
+def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=None):
+    # 1. Start boundary: look for a real quiet pause up to 4s BEFORE `start`
+    snapped_start = start
+    silence_before = find_nearest_silence(input_file, max(0.0, start - 4.0), start + 0.5, prefer="last")
+    if silence_before is not None:
+        snapped_start = silence_before
+    elif segments:
+        # Fallback: snap to the nearest Whisper word start
+        all_words = [w for s in segments for w in s.get("words", [])]
+        if all_words:
+            closest = min(all_words, key=lambda w: abs(float(w["start"]) - start))
+            snapped_start = max(0.0, float(closest["start"]) - 0.1)
+
+    # 2. End boundary: look for a real quiet pause up to 8s AFTER `end`
+    snapped_end = end
+    silence_after = find_nearest_silence(input_file, end, end + 8.0, prefer="first")
+    if silence_after is not None and (silence_after - snapped_start) <= 58.0:
+        snapped_end = silence_after
+    elif segments:
+        # Fallback: snap to the end of the nearest Whisper word/segment after `end`
+        all_words = [w for s in segments for w in s.get("words", [])]
+        if all_words:
+            after_words = [w for w in all_words if float(w["end"]) >= end and (float(w["end"]) - snapped_start) <= 58.0]
+            if after_words:
+                snapped_end = float(after_words[0]["end"]) + 0.35
+
     if max_duration:
         snapped_end = min(snapped_end, float(max_duration))
 
-    return round(snapped_start, 1), round(snapped_end, 1)
+    return round(max(0.0, snapped_start), 2), round(snapped_end, 2)
 
 # 4. Ask Gemini to pick genuinely exciting, high-retention 30-50s moments
-def pick_clips(segments, source_title="", max_duration=None):
+def pick_clips(input_file, segments, source_title="", max_duration=None):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
         [f"[{s['start']:.1f}s - {s['end']:.1f}s] {s['text'].strip()}" for s in segments if s["text"].strip()]
@@ -388,14 +388,16 @@ Transcript:
         try:
             raw_start = max(0.0, float(clip["start"]))
             raw_end = float(clip["end"])
-            start, end = snap_clip_to_sentences(segments, raw_start, raw_end, max_duration=max_duration)
+            start, end = snap_clip_to_audio_and_words(
+                input_file, segments, raw_start, raw_end, max_duration=max_duration
+            )
             duration = end - start
             if duration < 20:
                 continue
             if duration > 59:
                 end = start + 58.0
-            clip["start"] = round(start, 1)
-            clip["end"] = round(end, 1)
+            clip["start"] = round(start, 2)
+            clip["end"] = round(end, 2)
             valid_clips.append(clip)
         except (KeyError, TypeError, ValueError):
             continue
@@ -536,11 +538,12 @@ def main():
     print(f"Processing: {video['title']} ({video['url']})")
     download_video(video["url"], "input.mp4")
 
-    result = model.transcribe("input.mp4")
+    print("Transcribing with word-level timestamps...")
+    result = model.transcribe("input.mp4", word_timestamps=True)
     segments = result["segments"]
     max_dur = segments[-1]["end"] if segments else None
 
-    clips = pick_clips(segments, source_title=video["title"], max_duration=max_dur)
+    clips = pick_clips("input.mp4", segments, source_title=video["title"], max_duration=max_dur)
     if not clips:
         print(f"No valid clips returned by Gemini for {video['id']}")
         return
