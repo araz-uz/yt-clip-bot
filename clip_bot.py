@@ -189,45 +189,59 @@ def get_latest_video(channel_id):
         }
     return None
 
-# 3. Download video with yt-dlp (cookies first, no-cookie fallback, prefers 1080p+ with fallback)
+# 3. Download video with yt-dlp (multiple clients + full error logging)
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
 
-    base_cmd = [
-        "yt-dlp",
-        "--js-runtimes", "deno",
-        "--remote-components", "ejs:github",
-        # Prefer 1080p+, fall back to best available quality if 1080p isn't offered
-        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
-        "--merge-output-format", "mp4",
-        "-o", out_path,
-    ]
-
     attempts = []
+
     if os.path.exists("cookies.txt"):
         size = os.path.getsize("cookies.txt")
         print(f"cookies.txt found ({size} bytes)")
         if size > 50:
-            attempts.append(base_cmd + ["--cookies", "cookies.txt", url])
+            attempts.append([
+                "yt-dlp",
+                "--cookies", "cookies.txt",
+                "--js-runtimes", "deno",
+                "--remote-components", "ejs:github",
+                "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
+                "--merge-output-format", "mp4",
+                "-o", out_path,
+                url,
+            ])
 
-    # Fallback: try without cookies using default logged-out clients (plus android/web backup)
-    attempts.append(base_cmd + [url])
-    attempts.append(
-        base_cmd + ["--extractor-args", "youtube:player_client=android,web", url]
-    )
+    # Fallback 1: TV/Android/Web player clients without cookies
+    attempts.append([
+        "yt-dlp",
+        "--extractor-args", "youtube:player_client=tv,android,web",
+        "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
+        "--merge-output-format", "mp4",
+        "-o", out_path,
+        url,
+    ])
 
-    last_error = None
+    # Fallback 2: Simple single-file 'best' format (avoids merge/format-selection errors)
+    attempts.append([
+        "yt-dlp",
+        "--extractor-args", "youtube:player_client=android,ios,web",
+        "-f", "best[ext=mp4]/best",
+        "-o", out_path,
+        url,
+    ])
+
+    last_error = ""
     for i, cmd in enumerate(attempts, start=1):
-        try:
-            print(f"Download attempt {i}/{len(attempts)}...")
-            subprocess.run(cmd, check=True)
+        print(f"Download attempt {i}/{len(attempts)}...")
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+        if proc.returncode == 0 and os.path.exists(out_path):
+            print(f"Download succeeded on attempt {i}.")
             return out_path
-        except subprocess.CalledProcessError as e:
-            last_error = e
-            print(f"Download attempt {i} failed, trying next...")
+        err_text = (proc.stderr or proc.stdout or "").strip()
+        last_error = err_text[-600:] if err_text else f"exit code {proc.returncode}"
+        print(f"Download attempt {i} failed:\n{last_error}\n")
 
-    raise last_error
+    raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
 # 4. Ask Gemini to pick the TOP 3 viral moments + full SEO & engagement metadata
 def pick_clips(segments, source_title="", max_duration=None):
