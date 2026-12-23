@@ -2,11 +2,14 @@ import os
 import re
 import json
 import subprocess
+import urllib.request
+import urllib.parse
 import whisper
 from google import genai
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+from googleapiclient.errors import HttpError
 
 # YouTube Data API v3 category IDs
 CATEGORY_MAP = {
@@ -23,6 +26,29 @@ CATEGORY_MAP = {
     "music": "10",
     "film": "1",
 }
+
+# Send a Telegram notification using GitHub Secrets
+def send_telegram_alert(text):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        print("Telegram secrets not set; skipping notification.")
+        return
+
+    url = f"https://api.telegram.org/bot{token}/sendMessage"
+    payload = urllib.parse.urlencode({
+        "chat_id": chat_id,
+        "text": text,
+        "disable_web_page_preview": "false",
+    }).encode("utf-8")
+
+    try:
+        req = urllib.request.Request(url, data=payload, method="POST")
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            if resp.status == 200:
+                print("Telegram notification sent.")
+    except Exception as e:
+        print(f"Telegram notification failed: {e}")
 
 # 1. Read channel IDs from channels.txt
 def get_channel_ids():
@@ -424,7 +450,8 @@ def main():
             print(f"No valid clips returned by Gemini for {video['id']}")
             continue
 
-        for i, clip in enumerate(clips[:3], start=1):
+        # Lowered from 3 to 2 clips per run to stay under YouTube's rolling 24-hour cap
+        for i, clip in enumerate(clips[:2], start=1):
             out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
             srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
 
@@ -468,15 +495,34 @@ def main():
             cat_key = str(clip.get("category", "entertainment")).strip().lower()
             category_id = CATEGORY_MAP.get(cat_key, "24")
 
-            upload_to_youtube(
-                youtube,
-                video_path=out_name,
-                title=clip_title,
-                description=full_description,
-                tags=clip_tags,
-                category_id=category_id,
-                privacy="public",
-            )
+            try:
+                video_id = upload_to_youtube(
+                    youtube,
+                    video_path=out_name,
+                    title=clip_title,
+                    description=full_description,
+                    tags=clip_tags,
+                    category_id=category_id,
+                    privacy="public",
+                )
+                short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
+                send_telegram_alert(
+                    f"New Short uploaded!\n"
+                    f"Title: {clip_title}\n"
+                    f"Link: {short_url}\n"
+                    f"Tags: {hashtag_line}"
+                )
+            except HttpError as e:
+                if "uploadLimitExceeded" in str(e):
+                    print("Hit YouTube daily upload limit. Stopping further uploads for this run.")
+                    send_telegram_alert(
+                        "YouTube daily upload limit reached (uploadLimitExceeded). "
+                        "Stopping this run; remaining clips skipped."
+                    )
+                    save_processed(video["id"])
+                    processed.add(video["id"])
+                    return
+                raise
 
         save_processed(video["id"])
         processed.add(video["id"])
