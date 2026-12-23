@@ -253,28 +253,46 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# Helper: Snap clip start/end to complete Whisper sentences (never end on a question!)
+# Helper: Snap clip start/end to real sentence boundaries AND natural pauses
 def snap_clip_to_sentences(segments, start, end, max_duration=None):
     if not segments:
         return round(start, 1), round(end, 1)
 
-    # Snap start to the nearest segment start (so we don't enter mid-word)
-    snapped_start = start
-    closest_start_seg = min(segments, key=lambda s: abs(float(s["start"]) - start))
-    if abs(float(closest_start_seg["start"]) - start) <= 2.5:
-        snapped_start = max(0.0, float(closest_start_seg["start"]) - 0.15)
-
-    # Find the segment containing or closest to `end`
-    end_idx = 0
+    # 1. Find the segment containing or closest to `start`
+    start_idx = 0
     for i, s in enumerate(segments):
-        if float(s["start"]) <= end <= float(s["end"]):
+        if float(s["start"]) <= start <= float(s["end"]):
+            start_idx = i
+            break
+        if float(s["end"]) < start:
+            start_idx = i
+
+    # Walk BACKWARD (up to 6s) until the previous segment finishes a sentence
+    # or there is a natural pause (>= 0.45s) before this segment
+    snapped_start = float(segments[start_idx]["start"])
+    for k in range(start_idx, -1, -1):
+        seg_start = float(segments[k]["start"])
+        if start - seg_start > 6.0:
+            break
+        snapped_start = max(0.0, seg_start - 0.1)
+        if k == 0:
+            break
+        prev_text = segments[k - 1]["text"].strip()
+        prev_end = float(segments[k - 1]["end"])
+        pause_gap = seg_start - prev_end
+        if prev_text.endswith((".", "!", "?")) or pause_gap >= 0.45:
+            break
+
+    # 2. Find the segment containing or closest to `end`
+    end_idx = start_idx
+    for i in range(start_idx, len(segments)):
+        if float(segments[i]["start"]) <= end <= float(segments[i]["end"]):
             end_idx = i
             break
-        if float(s["end"]) < end:
+        if float(segments[i]["end"]) < end:
             end_idx = i
 
-    # Extend forward up to 15 seconds to finish a complete STATEMENT (. or !)
-    # Deliberately skip '?' so we never cut off right after a question
+    # Walk FORWARD (up to 15s) to finish a statement (. or !) OR hit a natural pause
     snapped_end = float(segments[end_idx]["end"])
     for j in range(end_idx, len(segments)):
         seg_text = segments[j]["text"].strip()
@@ -284,11 +302,15 @@ def snap_clip_to_sentences(segments, start, end, max_duration=None):
         if seg_end - end > 15.0:
             break
         snapped_end = seg_end
-        if seg_text.endswith((".", "!")):
+        has_pause = (
+            j + 1 < len(segments)
+            and (float(segments[j + 1]["start"]) - seg_end) >= 0.45
+        )
+        if seg_text.endswith((".", "!")) or has_pause:
             break
 
-    # Add a +0.8s breathing buffer so the final word and pause finish naturally
-    snapped_end += 0.8
+    # Add a +0.6s breathing buffer so the final word finishes cleanly
+    snapped_end += 0.6
     if max_duration:
         snapped_end = min(snapped_end, float(max_duration))
 
@@ -468,7 +490,8 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
 
-    af = "loudnorm=I=-14:TP=-1.5:LRA=11"
+    fade_start = max(0.0, duration - 0.4)
+    af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.4"
 
     subprocess.run([
         "ffmpeg", "-y",
