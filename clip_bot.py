@@ -253,7 +253,47 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# 4. Ask Gemini to pick genuinely exciting, high-retention moments (skipping boring intros)
+# Helper: Snap clip start/end to complete Whisper sentences so it never cuts off mid-word
+def snap_clip_to_sentences(segments, start, end, max_duration=None):
+    if not segments:
+        return round(start, 1), round(end, 1)
+
+    # Snap start to the nearest segment start (so we don't enter mid-word)
+    snapped_start = start
+    closest_start_seg = min(segments, key=lambda s: abs(float(s["start"]) - start))
+    if abs(float(closest_start_seg["start"]) - start) <= 2.5:
+        snapped_start = max(0.0, float(closest_start_seg["start"]) - 0.1)
+
+    # Find the segment containing or closest to `end`
+    end_idx = 0
+    for i, s in enumerate(segments):
+        if float(s["start"]) <= end <= float(s["end"]):
+            end_idx = i
+            break
+        if float(s["end"]) < end:
+            end_idx = i
+
+    # Extend forward up to 8 seconds to finish a sentence ending in ., ?, or !
+    snapped_end = float(segments[end_idx]["end"])
+    for j in range(end_idx, len(segments)):
+        seg_text = segments[j]["text"].strip()
+        seg_end = float(segments[j]["end"])
+        if seg_end - snapped_start > 58.0:
+            break
+        if seg_end - end > 8.0:
+            break
+        snapped_end = seg_end
+        if seg_text.endswith((".", "!", "?")):
+            break
+
+    # Add a small +0.3s breathing buffer so the final word finishes cleanly
+    snapped_end += 0.3
+    if max_duration:
+        snapped_end = min(snapped_end, float(max_duration))
+
+    return round(snapped_start, 1), round(snapped_end, 1)
+
+# 4. Ask Gemini to pick genuinely exciting, high-retention 30-50s moments
 def pick_clips(segments, source_title="", max_duration=None):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
@@ -261,16 +301,17 @@ def pick_clips(segments, source_title="", max_duration=None):
     )
 
     prompt = f"""
-You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips.
+You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips and abrupt cuts.
 Source video title: "{source_title}"
 
 Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR IMPRESSIVE moments about the BOXABL Casita home.
 
-ANTI-BORING RULES (STRICT):
-- DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone is screaming or dropping a crazy number immediately).
+ANTI-BORING & PACING RULES (STRICT):
+- DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).
 - Pick moments with BIG REACTIONS, shocking price/speed facts, mind-blowing room reveals, folding-house transformations, or funny creator energy.
-- Every clip MUST be between 22 and 45 seconds long (tight, fast pacing — no fluff!).
-- Cut out slow setup. Start on the single punchiest hook sentence so viewers don't swipe away in the first 2 seconds.
+- Every clip MUST be between 30 and 50 seconds long (long enough to show the whole home and payoff, short enough to keep retention high).
+- Start on a complete, punchy hook sentence.
+- End at the END of a complete sentence — NEVER cut off mid-sentence or mid-thought.
 - Keep the tone positive and focused on the BOXABL home (no mocking, no stock/ticker mentions).
 
 METADATA RULES:
@@ -286,7 +327,7 @@ Return ONLY valid JSON as a list of 3 objects. No markdown, no extra text.
 Example:
 [{{
   "start": 142.5,
-  "end": 178.0,
+  "end": 184.0,
   "title": "He couldn't believe how fast this house unfolds",
   "hook_line": "A whole house in one box",
   "description": "Watch the moment he steps inside the foldable Boxabl Casita for the first time.",
@@ -322,22 +363,20 @@ Transcript:
     valid_clips = []
     for clip in clips:
         try:
-            start = max(0.0, float(clip["start"]))
-            end = float(clip["end"])
-            if max_duration:
-                end = min(end, float(max_duration))
+            raw_start = max(0.0, float(clip["start"]))
+            raw_end = float(clip["end"])
+            start, end = snap_clip_to_sentences(segments, raw_start, raw_end, max_duration=max_duration)
             duration = end - start
-            if duration < 15:
+            if duration < 20:
                 continue
-            if duration > 55:
-                end = start + 45.0
+            if duration > 59:
+                end = start + 58.0
             clip["start"] = round(start, 1)
             clip["end"] = round(end, 1)
             valid_clips.append(clip)
         except (KeyError, TypeError, ValueError):
             continue
 
-    # Prefer clips that don't start at 0.0s intro when alternatives exist
     non_intro = [c for c in valid_clips if c["start"] >= 10.0]
     chosen = non_intro if len(non_intro) >= 2 else valid_clips
     return chosen[:3]
@@ -408,7 +447,7 @@ def create_clip_srt(segments, start, end, srt_path):
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in bold viral captions
+# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in clean bottom-third captions
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     duration = max(1.0, float(end) - float(start))
     vf = (
@@ -421,10 +460,10 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     if srt_file and os.path.exists(srt_file):
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
-            "FontName=DejaVu Sans,FontSize=20,Bold=1,"
+            "FontName=DejaVu Sans,FontSize=13,Bold=1,"
             "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
-            "BackColour=&H64000000,BorderStyle=1,Outline=3,Shadow=2,"
-            "Alignment=2,MarginV=120"
+            "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
+            "Alignment=2,MarginV=40"
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
 
