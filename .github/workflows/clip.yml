@@ -1,9 +1,9 @@
 name: YouTube Clip Bot
 
 on:
-  workflow_dispatch: # Lets you click a button to run it manually anytime
   schedule:
-    - cron: "0 8 * * *" # Runs daily at 08:00 UTC (13:00 / 1:00 PM Tashkent)
+    - cron: "0 8 * * *" # Runs daily at 08:00 UTC (1:00 PM Tashkent)
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,9 +11,8 @@ permissions:
 jobs:
   clip:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
+      - name: Checkout repo
         uses: actions/checkout@v4
 
       - name: Set up Python
@@ -21,36 +20,58 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install Deno (JS runtime for yt-dlp)
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
       - name: Install FFmpeg
         run: |
           sudo apt-get update
           sudo apt-get install -y ffmpeg
 
-      - name: Install Python dependencies
+      - name: Install Python dependencies & BGUtil PO Token Plugin
         run: |
           pip install --upgrade pip
-          pip install yt-dlp feedparser openai-whisper google-genai google-api-python-client google-auth
+          pip install -U \
+            yt-dlp \
+            bgutil-ytdlp-pot-provider==2.0.2 \
+            openai-whisper \
+            google-genai \
+            google-api-python-client \
+            google-auth-oauthlib
 
-      - name: Install Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.x
+      - name: Start BGUtil PO Token Server
+        run: |
+          docker run --name bgutil-provider -d --init \
+            -p 127.0.0.1:4416:4416 \
+            brainicism/bgutil-ytdlp-pot-provider:2.0.2
+          sleep 3
+          curl -fsS http://127.0.0.1:4416/ping || true
+
+      - name: Write YouTube cookies.txt
+        env:
+          YT_COOKIES: ${{ secrets.YT_COOKIES }}
+        run: |
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s\n' "$YT_COOKIES" > cookies.txt
+            echo "cookies.txt written ($(wc -c < cookies.txt) bytes)"
+          else
+            echo "YT_COOKIES secret is empty; skipping cookies.txt"
+          fi
 
       - name: Run Clip Bot
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          YT_COOKIES: ${{ secrets.YT_COOKIES }}
           YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
           YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          echo "$YT_COOKIES" > cookies.txt
-          python clip_bot.py
-          rm -f cookies.txt
+        run: python clip_bot.py
 
       - name: Upload finished Shorts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: generated-shorts
@@ -58,11 +79,10 @@ jobs:
           if-no-files-found: ignore
 
       - name: Commit processed.txt
+        if: success()
         run: |
-          if [ -f processed.txt ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git add processed.txt
-            git diff --cached --quiet || git commit -m "chore: update processed.txt [skip ci]"
-            git push
-          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add processed.txt
+          git diff --cached --quiet || git commit -m "Update processed.txt [skip ci]"
+          git push
