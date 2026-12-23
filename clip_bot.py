@@ -11,6 +11,18 @@ from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 from googleapiclient.errors import HttpError
 
+# High-view APPROVED videos from the Boxabl x ClipFarm Content Doc (No Kanye footage)
+APPROVED_VIRAL_VIDEOS = [
+    {"id": "8JMrfSFQdpo", "title": "Enes Yilmazer - Boxabl Tour (15M views)", "url": "https://www.youtube.com/watch?v=8JMrfSFQdpo"},
+    {"id": "uu5aORByttg", "title": "Faze Rug - Boxabl (4.7M views)", "url": "https://www.youtube.com/watch?v=uu5aORByttg"},
+    {"id": "0Cdqs2Q1Vis", "title": "Graham Stephan - Boxabl (3M views)", "url": "https://www.youtube.com/watch?v=0Cdqs2Q1Vis"},
+    {"id": "JbS_VhA0rRo", "title": "Boxabl Casita Tour (1.6M views)", "url": "https://www.youtube.com/watch?v=JbS_VhA0rRo"},
+    {"id": "eS-fnedN2yI", "title": "Orkun Isitmak - Boxabl (6.3M views)", "url": "https://www.youtube.com/watch?v=eS-fnedN2yI"},
+    {"id": "5Lo54Lx7MCU", "title": "808 - Boxabl (1.7M views)", "url": "https://www.youtube.com/watch?v=5Lo54Lx7MCU"},
+    {"id": "KrahQlLAz44", "title": "Ellie in Space - Boxabl (1.3M views)", "url": "https://www.youtube.com/watch?v=KrahQlLAz44"},
+    {"id": "3plLxp_7Jlo", "title": "Irina Dee - Boxabl (904K views)", "url": "https://www.youtube.com/watch?v=3plLxp_7Jlo"},
+]
+
 # YouTube Data API v3 category IDs
 CATEGORY_MAP = {
     "entertainment": "24",
@@ -50,7 +62,7 @@ def send_telegram_alert(text):
     except Exception as e:
         print(f"Telegram notification failed: {e}")
 
-# 1. Read channel IDs from channels.txt
+# 1. Read channel IDs from channels.txt (kept as fallback if approved list is finished)
 def get_channel_ids():
     if not os.path.exists("channels.txt"):
         return []
@@ -137,7 +149,7 @@ def upload_to_youtube(
             "categoryId": str(category_id),
         },
         "status": {
-            "privacyStatus": privacy,  # "unlisted", "private", or "public"
+            "privacyStatus": privacy,
             "selfDeclaredMadeForKids": False,
         },
     }
@@ -154,7 +166,7 @@ def upload_to_youtube(
     print(f"  Title: {clean_title}")
     return video_id
 
-# 2. Get the latest LONG video URL from the channel's /videos tab (skips Shorts completely)
+# 2. Get the latest LONG video URL from the channel's /videos tab (fallback)
 def get_latest_video(channel_id):
     videos_url = f"https://www.youtube.com/channel/{channel_id}/videos"
     cmd = [
@@ -211,7 +223,6 @@ def download_video(url, out_path="input.mp4"):
                 url,
             ])
 
-    # Fallback 1: TV/Android/Web player clients without cookies
     attempts.append([
         "yt-dlp",
         "--extractor-args", "youtube:player_client=tv,android,web",
@@ -221,7 +232,6 @@ def download_video(url, out_path="input.mp4"):
         url,
     ])
 
-    # Fallback 2: Simple single-file 'best' format (avoids merge/format-selection errors)
     attempts.append([
         "yt-dlp",
         "--extractor-args", "youtube:player_client=android,ios,web",
@@ -243,7 +253,7 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# 4. Ask Gemini to pick the TOP 3 viral moments + full SEO & engagement metadata
+# 4. Ask Gemini to pick genuinely exciting, high-retention moments (skipping boring intros)
 def pick_clips(segments, source_title="", max_duration=None):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
@@ -251,39 +261,39 @@ def pick_clips(segments, source_title="", max_duration=None):
     )
 
     prompt = f"""
-You are a top 1% viral YouTube Shorts strategist, editor, and growth expert.
+You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips.
 Source video title: "{source_title}"
 
-Analyze this timestamped transcript and select the TOP 3 highest-potential viral moments for YouTube Shorts.
+Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR IMPRESSIVE moments about the BOXABL Casita home.
 
-SELECTION RULES (CRITICAL FOR VIEWS & RETENTION):
-- Every clip MUST be between 25 and 58 seconds long.
-- Start immediately on a STRONG HOOK (shock, tension, bold claim, funny moment, high stakes, or question) — NO slow greetings or filler intros.
-- End on a clean payoff, punchline, reveal, or cliffhanger that encourages replays and comments.
-- Prefer moments that are self-contained and understandable without watching the full video.
-- Keep the tone positive and focused on the product/home.
+ANTI-BORING RULES (STRICT):
+- DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone is screaming or dropping a crazy number immediately).
+- Pick moments with BIG REACTIONS, shocking price/speed facts, mind-blowing room reveals, folding-house transformations, or funny creator energy.
+- Every clip MUST be between 22 and 45 seconds long (tight, fast pacing — no fluff!).
+- Cut out slow setup. Start on the single punchiest hook sentence so viewers don't swipe away in the first 2 seconds.
+- Keep the tone positive and focused on the BOXABL home (no mocking, no stock/ticker mentions).
 
-METADATA RULES (FOR MAXIMUM CTR, LIKES & COMMENTS):
-- "title": Punchy, curiosity-driven title under 58 characters. Use simple, high-impact language. Do NOT include #Shorts, quotes, or clickbait lies.
-- "hook_line": A 3-6 word teaser phrase summarizing the clip.
-- "description": 1-2 short, punchy sentences teasing what happens without spoiling the ending. Never mention stocks, investing, or trading ticker symbols.
-- "comment_prompt": One short, polarizing or curiosity-sparking question directly tied to this clip that makes viewers want to comment (e.g., "Would you actually live in this? 👇").
-- "hashtags": 4-5 targeted hashtags (lowercase, include niche terms + #shorts).
-- "tags": 8-12 high-search-volume SEO keyword tags (no # symbol, 1-3 words each).
+METADATA RULES:
+- "title": Punchy, curiosity-driven title under 58 characters. Do NOT include #Shorts or quotes.
+- "hook_line": A 3-6 word teaser phrase.
+- "description": 1-2 punchy sentences teasing the moment. Never mention stocks, investing, or trading ticker symbols.
+- "comment_prompt": One short question that makes viewers want to comment (e.g., "Would you actually live in this? 👇").
+- "hashtags": 4-5 targeted hashtags (lowercase, include #boxabl and #shorts).
+- "tags": 8-12 SEO keyword tags (no # symbol, 1-3 words each).
 - "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
 
 Return ONLY valid JSON as a list of 3 objects. No markdown, no extra text.
 Example:
 [{{
-  "start": 12.0,
-  "end": 52.0,
-  "title": "Inside the foldable Boxabl Casita home",
-  "hook_line": "One box unfolds into a home",
-  "description": "See how this factory-made Boxabl Casita unfolds into a full living space.",
+  "start": 142.5,
+  "end": 178.0,
+  "title": "He couldn't believe how fast this house unfolds",
+  "hook_line": "A whole house in one box",
+  "description": "Watch the moment he steps inside the foldable Boxabl Casita for the first time.",
   "comment_prompt": "Be honest — would you live in a foldable home? 👇",
   "hashtags": ["#boxabl", "#tinyhome", "#viral", "#shorts"],
   "tags": ["boxabl", "casita", "foldable home", "tiny house", "youtube shorts"],
-  "category": "tech"
+  "category": "entertainment"
 }}]
 
 Transcript:
@@ -309,7 +319,6 @@ Transcript:
             raise ValueError(f"Gemini did not return valid JSON:\n{raw[:500]}")
         clips = json.loads(match.group(0))
 
-    # Clamp & validate timestamps so bad values never crash FFmpeg
     valid_clips = []
     for clip in clips:
         try:
@@ -320,15 +329,18 @@ Transcript:
             duration = end - start
             if duration < 15:
                 continue
-            if duration > 59:
-                end = start + 58.0
+            if duration > 55:
+                end = start + 45.0
             clip["start"] = round(start, 1)
             clip["end"] = round(end, 1)
             valid_clips.append(clip)
         except (KeyError, TypeError, ValueError):
             continue
 
-    return valid_clips[:3]
+    # Prefer clips that don't start at 0.0s intro when alternatives exist
+    non_intro = [c for c in valid_clips if c["start"] >= 10.0]
+    chosen = non_intro if len(non_intro) >= 2 else valid_clips
+    return chosen[:3]
 
 # Helper: Format seconds to SRT timestamp (HH:MM:SS,mmm)
 def format_srt_time(seconds):
@@ -339,8 +351,8 @@ def format_srt_time(seconds):
     millis = int((seconds - int(seconds)) * 1000)
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
-# Helper: Split long transcript lines into punchy 3-5 word chunks for mobile Shorts
-def split_into_short_chunks(text, max_words=4):
+# Helper: Split long transcript lines into fast 2-3 word chunks for high-retention Shorts
+def split_into_short_chunks(text, max_words=3):
     words = text.split()
     if len(words) <= max_words:
         return [text]
@@ -349,7 +361,7 @@ def split_into_short_chunks(text, max_words=4):
         for i in range(0, len(words), max_words)
     ]
 
-# Helper: Build a shifted, fast-paced .srt subtitle file for a single clip
+# Helper: Build a shifted, fast-paced .srt subtitle file with BOXABL spelling auto-fix
 def create_clip_srt(segments, start, end, srt_path):
     clip_start = float(start)
     clip_end = float(end)
@@ -375,7 +387,7 @@ def create_clip_srt(segments, start, end, srt_path):
         if rel_end <= rel_start:
             continue
 
-        chunks = split_into_short_chunks(text, max_words=4)
+        chunks = split_into_short_chunks(text, max_words=3)
         total_chars = sum(len(c) for c in chunks) or 1
         chunk_start = rel_start
         seg_duration = rel_end - rel_start
@@ -396,27 +408,26 @@ def create_clip_srt(segments, start, end, srt_path):
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Cut, crop to 9:16 vertical 1080p, polish video/audio, and burn in viral-style subtitles
+# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in bold viral captions
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     duration = max(1.0, float(end) - float(start))
     vf = (
         "crop=ih*9/16:ih,"
         "scale=1080:1920:flags=lanczos,"
-        "eq=contrast=1.05:saturation=1.10,"
+        "eq=contrast=1.08:saturation=1.15,"
         "unsharp=5:5:0.8:5:5:0.0"
     )
 
     if srt_file and os.path.exists(srt_file):
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
-            "FontName=DejaVu Sans,FontSize=15,Bold=1,"
-            "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-            "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
-            "Alignment=2,MarginV=55"
+            "FontName=DejaVu Sans,FontSize=20,Bold=1,"
+            "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
+            "BackColour=&H64000000,BorderStyle=1,Outline=3,Shadow=2,"
+            "Alignment=2,MarginV=120"
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
 
-    # Normalize loudness to -14 LUFS (YouTube Shorts standard)
     af = "loudnorm=I=-14:TP=-1.5:LRA=11"
 
     subprocess.run([
@@ -435,119 +446,117 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
 
 def main():
     os.makedirs("output_clips", exist_ok=True)
-    channels = get_channel_ids()
-    if not channels:
-        print("No channel IDs found in channels.txt yet. Add a UC... ID to start.")
-        return
-
     processed = load_processed()
     print(f"Loaded {len(processed)} previously processed video(s).")
+
+    # Pick the next unclipped high-view approved Boxabl video first
+    video = next((v for v in APPROVED_VIRAL_VIDEOS if v["id"] not in processed), None)
+
+    # Fall back to channels.txt only if all approved viral videos are done
+    if not video:
+        channels = get_channel_ids()
+        for ch_id in channels:
+            candidate = get_latest_video(ch_id)
+            if candidate and candidate["id"] not in processed:
+                video = candidate
+                break
+
+    if not video:
+        print("All approved videos and channel uploads have already been processed.")
+        return
 
     youtube = get_youtube_client()
 
     print("Loading Whisper base model...")
     model = whisper.load_model("base")
 
-    for ch_id in channels:
-        video = get_latest_video(ch_id)
-        if not video:
-            print(f"No long-form videos found for {ch_id}")
-            continue
+    print(f"Processing: {video['title']} ({video['url']})")
+    download_video(video["url"], "input.mp4")
 
-        if video["id"] in processed:
-            print(f"Skipping already processed video: {video['title']} ({video['id']})")
-            continue
+    result = model.transcribe("input.mp4")
+    segments = result["segments"]
+    max_dur = segments[-1]["end"] if segments else None
 
-        print(f"Processing: {video['title']} ({video['url']})")
-        download_video(video["url"], "input.mp4")
+    clips = pick_clips(segments, source_title=video["title"], max_duration=max_dur)
+    if not clips:
+        print(f"No valid clips returned by Gemini for {video['id']}")
+        return
 
-        result = model.transcribe("input.mp4")
-        segments = result["segments"]
-        max_dur = segments[-1]["end"] if segments else None
+    # Cut up to 2 punchy clips per run to stay under YouTube's rolling 24-hour cap
+    for i, clip in enumerate(clips[:2], start=1):
+        out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
+        srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
 
-        clips = pick_clips(segments, source_title=video["title"], max_duration=max_dur)
-        if not clips:
-            print(f"No valid clips returned by Gemini for {video['id']}")
-            continue
+        has_subs = create_clip_srt(segments, clip["start"], clip["end"], srt_name)
+        print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
+        cut_vertical_clip(
+            "input.mp4",
+            clip["start"],
+            clip["end"],
+            out_name,
+            srt_file=srt_name if has_subs else None
+        )
 
-        # Lowered from 3 to 2 clips per run to stay under YouTube's rolling 24-hour cap
-        for i, clip in enumerate(clips[:2], start=1):
-            out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
-            srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
+        if os.path.exists(srt_name):
+            os.remove(srt_name)
 
-            has_subs = create_clip_srt(segments, clip["start"], clip["end"], srt_name)
-            print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
-            cut_vertical_clip(
-                "input.mp4",
-                clip["start"],
-                clip["end"],
-                out_name,
-                srt_file=srt_name if has_subs else None
+        clip_title = clip.get("title") or f"{video['title']} - Clip {i}"
+        clip_desc = clip.get("description") or clip_title
+        comment_prompt = clip.get("comment_prompt") or "Would you actually live in this? 👇"
+
+        raw_hashtags = [h.strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
+        normalized_hashtags = []
+        for h in raw_hashtags:
+            if not h.startswith("#"):
+                h = f"#{h}"
+            normalized_hashtags.append(h.lower().replace(" ", ""))
+        if "#shorts" not in normalized_hashtags:
+            normalized_hashtags.append("#shorts")
+        if "#boxabl" not in normalized_hashtags:
+            normalized_hashtags.append("#boxabl")
+        hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
+
+        full_description = (
+            f"{clip_desc}\n\n"
+            f"Featuring @boxabl Casita foldable home! {comment_prompt}\n\n"
+            f"Follow for daily viral moments!\n\n"
+            f"{hashtag_line}\n\n"
+            f"Source: {video['url']}"
+        )
+
+        clip_tags = clip.get("tags") or ["boxabl", "casita", "shorts", "viral"]
+        cat_key = str(clip.get("category", "entertainment")).strip().lower()
+        category_id = CATEGORY_MAP.get(cat_key, "24")
+
+        try:
+            video_id = upload_to_youtube(
+                youtube,
+                video_path=out_name,
+                title=clip_title,
+                description=full_description,
+                tags=clip_tags,
+                category_id=category_id,
+                privacy="public",
             )
-
-            # Remove temp .srt so only .mp4 Shorts are uploaded in the artifact
-            if os.path.exists(srt_name):
-                os.remove(srt_name)
-
-            clip_title = clip.get("title") or f"{video['title']} - Clip {i}"
-            clip_desc = clip.get("description") or clip_title
-            comment_prompt = clip.get("comment_prompt") or "What do you think? Let me know below! 👇"
-
-            raw_hashtags = [h.strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
-            normalized_hashtags = []
-            for h in raw_hashtags:
-                if not h.startswith("#"):
-                    h = f"#{h}"
-                normalized_hashtags.append(h.lower().replace(" ", ""))
-            if "#shorts" not in normalized_hashtags:
-                normalized_hashtags.append("#shorts")
-            if "#boxabl" not in normalized_hashtags:
-                normalized_hashtags.append("#boxabl")
-            hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
-
-            full_description = (
-                f"{clip_desc}\n\n"
-                f"Featuring @boxabl Casita foldable home! {comment_prompt}\n\n"
-                f"Follow for daily viral moments!\n\n"
-                f"{hashtag_line}\n\n"
-                f"Source: {video['url']}"
+            short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
+            send_telegram_alert(
+                f"New Short uploaded!\n"
+                f"Title: {clip_title}\n"
+                f"Link: {short_url}\n"
+                f"Tags: {hashtag_line}"
             )
-
-            clip_tags = clip.get("tags") or ["shorts", "viral"]
-            cat_key = str(clip.get("category", "entertainment")).strip().lower()
-            category_id = CATEGORY_MAP.get(cat_key, "24")
-
-            try:
-                video_id = upload_to_youtube(
-                    youtube,
-                    video_path=out_name,
-                    title=clip_title,
-                    description=full_description,
-                    tags=clip_tags,
-                    category_id=category_id,
-                    privacy="public",
-                )
-                short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
+        except HttpError as e:
+            if "uploadLimitExceeded" in str(e):
+                print("Hit YouTube daily upload limit. Stopping further uploads for this run.")
                 send_telegram_alert(
-                    f"New Short uploaded!\n"
-                    f"Title: {clip_title}\n"
-                    f"Link: {short_url}\n"
-                    f"Tags: {hashtag_line}"
+                    "YouTube daily upload limit reached (uploadLimitExceeded). "
+                    "Stopping this run; video NOT marked processed so it retries next time."
                 )
-            except HttpError as e:
-                if "uploadLimitExceeded" in str(e):
-                    print("Hit YouTube daily upload limit. Stopping further uploads for this run.")
-                    send_telegram_alert(
-                        "YouTube daily upload limit reached (uploadLimitExceeded). "
-                        "Stopping this run; remaining clips skipped."
-                    )
-                    save_processed(video["id"])
-                    processed.add(video["id"])
-                    return
-                raise
+                return
+            raise
 
-        save_processed(video["id"])
-        processed.add(video["id"])
+    save_processed(video["id"])
+    processed.add(video["id"])
 
 if __name__ == "__main__":
     main()
