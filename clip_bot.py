@@ -1,12 +1,28 @@
 import os
+import re
 import json
 import subprocess
-import feedparser
 import whisper
 from google import genai
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
+
+# YouTube Data API v3 category IDs
+CATEGORY_MAP = {
+    "entertainment": "24",
+    "people": "22",
+    "comedy": "23",
+    "gaming": "20",
+    "sports": "17",
+    "education": "27",
+    "tech": "28",
+    "science": "28",
+    "howto": "26",
+    "news": "25",
+    "music": "10",
+    "film": "1",
+}
 
 # 1. Read channel IDs from channels.txt
 def get_channel_ids():
@@ -48,20 +64,51 @@ def get_youtube_client():
     )
     return build("youtube", "v3", credentials=creds)
 
-# Upload a rendered .mp4 Short to YouTube
-def upload_to_youtube(youtube, video_path, title, description="", tags=None, privacy="unlisted"):
-    clean_title = title.strip()
+# Keep tags clean and under YouTube's 500-char total limit
+def sanitize_tags(tags):
+    if not tags:
+        return ["shorts", "viral"]
+    cleaned = []
+    seen = set()
+    total_chars = 0
+    for tag in tags:
+        t = re.sub(r"[#<>]", "", str(tag)).strip()
+        if not t or t.lower() in seen:
+            continue
+        if len(t) > 40:
+            continue
+        if total_chars + len(t) + 1 > 480:
+            break
+        cleaned.append(t)
+        seen.add(t.lower())
+        total_chars += len(t) + 1
+    return cleaned or ["shorts", "viral"]
+
+# Upload a rendered .mp4 Short to YouTube with optimized metadata
+def upload_to_youtube(
+    youtube,
+    video_path,
+    title,
+    description="",
+    tags=None,
+    category_id="24",
+    privacy="public",
+):
+    clean_title = re.sub(r"\s+", " ", title.strip())
     if "#shorts" not in clean_title.lower():
-        clean_title = f"{clean_title[:90]} #Shorts"
+        clean_title = f"{clean_title[:91].rstrip()} #Shorts"
     else:
-        clean_title = clean_title[:100]
+        clean_title = clean_title[:100].rstrip()
+
+    safe_tags = sanitize_tags(tags)
+    safe_desc = (description or f"{clean_title}\n\n#Shorts")[:4900]
 
     body = {
         "snippet": {
             "title": clean_title,
-            "description": description or f"{clean_title}\n\n#Shorts",
-            "tags": tags or ["shorts"],
-            "categoryId": "22",  # People & Blogs (24 = Entertainment)
+            "description": safe_desc,
+            "tags": safe_tags,
+            "categoryId": str(category_id),
         },
         "status": {
             "privacyStatus": privacy,  # "unlisted", "private", or "public"
@@ -77,7 +124,8 @@ def upload_to_youtube(youtube, video_path, title, description="", tags=None, pri
         _, response = request.next_chunk()
 
     video_id = response["id"]
-    print(f"Uploaded to YouTube: https://youtube.com/shorts/{video_id}")
+    print(f"Uploaded to YouTube ({privacy}, cat {category_id}): https://youtube.com/shorts/{video_id}")
+    print(f"  Title: {clean_title}")
     return video_id
 
 # 2. Get the latest LONG video URL from the channel's /videos tab (skips Shorts completely)
@@ -137,31 +185,91 @@ def download_video(url, out_path="input.mp4"):
     subprocess.run(cmd, check=True)
     return out_path
 
-# 4. Ask Gemini to pick the top 3 engaging 30-60s clips
-def pick_clips(segments):
+# 4. Ask Gemini to pick the TOP 3 viral moments + full SEO & engagement metadata
+def pick_clips(segments, source_title="", max_duration=None):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
-        [f"[{s['start']:.1f}s - {s['end']:.1f}s] {s['text']}" for s in segments]
+        [f"[{s['start']:.1f}s - {s['end']:.1f}s] {s['text'].strip()}" for s in segments if s["text"].strip()]
     )
-    prompt = f"""
-You are a viral YouTube Shorts editor.
-Read this timestamped transcript and pick the TOP 3 most engaging, self-contained moments for Shorts.
-Each clip MUST be between 30 and 60 seconds long.
-Give each clip a catchy, concise YouTube Shorts title (under 70 characters).
 
-Return ONLY valid JSON as a list of objects with keys: "start", "end", "title".
+    prompt = f"""
+You are a top 1% viral YouTube Shorts strategist, editor, and growth expert.
+Source video title: "{source_title}"
+
+Analyze this timestamped transcript and select the TOP 3 highest-potential viral moments for YouTube Shorts.
+
+SELECTION RULES (CRITICAL FOR VIEWS & RETENTION):
+- Every clip MUST be between 25 and 58 seconds long.
+- Start immediately on a STRONG HOOK (shock, tension, bold claim, funny moment, high stakes, or question) — NO slow greetings or filler intros.
+- End on a clean payoff, punchline, reveal, or cliffhanger that encourages replays and comments.
+- Prefer moments that are 100% self-contained and understandable without watching the full video.
+
+METADATA RULES (FOR MAXIMUM CTR, LIKES & COMMENTS):
+- "title": Punchy, curiosity-driven title under 58 characters. Use simple, high-impact language. Do NOT include #Shorts, quotes, or clickbait lies.
+- "hook_line": A 3-6 word teaser phrase summarizing the clip.
+- "description": 1-2 short, punchy sentences teasing what happens without spoiling the ending.
+- "comment_prompt": One short, polarizing or curiosity-sparking question directly tied to this clip that makes viewers want to comment (e.g., "Would you actually take that deal? 👇").
+- "hashtags": 4-5 targeted hashtags (lowercase, include niche terms + #shorts).
+- "tags": 8-12 high-search-volume SEO keyword tags (no # symbol, 1-3 words each).
+- "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
+
+Return ONLY valid JSON as a list of 3 objects. No markdown, no extra text.
 Example:
-[{{"start": 12.0, "end": 52.0, "title": "Why most people fail at this"}}]
+[{{
+  "start": 12.0,
+  "end": 52.0,
+  "title": "He actually risked everything on this shot",
+  "hook_line": "One shot changes everything",
+  "description": "Nobody in the room thought he would actually pull this off on the first try.",
+  "comment_prompt": "Be honest — would you have taken that risk or walked away? 👇",
+  "hashtags": ["#challenge", "#viral", "#crazy", "#shorts"],
+  "tags": ["challenge", "high stakes", "viral moment", "epic fail", "youtube shorts"],
+  "category": "entertainment"
+}}]
 
 Transcript:
-{transcript_text[:25000]}
+{transcript_text[:28000]}
 """
     response = client.models.generate_content(
         model="gemini-3.5-flash-lite",
         contents=prompt,
     )
-    raw = response.text.strip().removeprefix("```json").removeprefix("```").removesuffix("```").strip()
-    return json.loads(raw)
+    raw = (
+        response.text.strip()
+        .removeprefix("```json")
+        .removeprefix("```")
+        .removesuffix("```")
+        .strip()
+    )
+
+    try:
+        clips = json.loads(raw)
+    except json.JSONDecodeError:
+        match = re.search(r"\[.*\]", raw, re.DOTALL)
+        if not match:
+            raise ValueError(f"Gemini did not return valid JSON:\n{raw[:500]}")
+        clips = json.loads(match.group(0))
+
+    # Clamp & validate timestamps so bad values never crash FFmpeg
+    valid_clips = []
+    for clip in clips:
+        try:
+            start = max(0.0, float(clip["start"]))
+            end = float(clip["end"])
+            if max_duration:
+                end = min(end, float(max_duration))
+            duration = end - start
+            if duration < 15:
+                continue
+            if duration > 59:
+                end = start + 58.0
+            clip["start"] = round(start, 1)
+            clip["end"] = round(end, 1)
+            valid_clips.append(clip)
+        except (KeyError, TypeError, ValueError):
+            continue
+
+    return valid_clips[:3]
 
 # Helper: Format seconds to SRT timestamp (HH:MM:SS,mmm)
 def format_srt_time(seconds):
@@ -172,7 +280,17 @@ def format_srt_time(seconds):
     millis = int((seconds - int(seconds)) * 1000)
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
-# Helper: Build a shifted .srt subtitle file for a single clip
+# Helper: Split long transcript lines into punchy 3-5 word chunks for mobile Shorts
+def split_into_short_chunks(text, max_words=4):
+    words = text.split()
+    if len(words) <= max_words:
+        return [text]
+    return [
+        " ".join(words[i:i + max_words])
+        for i in range(0, len(words), max_words)
+    ]
+
+# Helper: Build a shifted, fast-paced .srt subtitle file for a single clip
 def create_clip_srt(segments, start, end, srt_path):
     clip_start = float(start)
     clip_end = float(end)
@@ -185,7 +303,6 @@ def create_clip_srt(segments, start, end, srt_path):
         text = seg["text"].strip()
         if not text:
             continue
-        # Only keep segments overlapping this clip window
         if s_end <= clip_start or s_start >= clip_end:
             continue
 
@@ -194,29 +311,49 @@ def create_clip_srt(segments, start, end, srt_path):
         if rel_end <= rel_start:
             continue
 
-        lines.append(
-            f"{idx}\n{format_srt_time(rel_start)} --> {format_srt_time(rel_end)}\n{text}\n"
-        )
-        idx += 1
+        chunks = split_into_short_chunks(text, max_words=4)
+        total_chars = sum(len(c) for c in chunks) or 1
+        chunk_start = rel_start
+        seg_duration = rel_end - rel_start
+
+        for chunk in chunks:
+            chunk_dur = seg_duration * (len(chunk) / total_chars)
+            chunk_end = min(rel_end, chunk_start + chunk_dur)
+            if chunk_end > chunk_start:
+                lines.append(
+                    f"{idx}\n"
+                    f"{format_srt_time(chunk_start)} --> {format_srt_time(chunk_end)}\n"
+                    f"{chunk.upper()}\n"
+                )
+                idx += 1
+            chunk_start = chunk_end
 
     with open(srt_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Cut, crop to 9:16 vertical 1080p, and burn in subtitles with FFmpeg
+# 5. Cut, crop to 9:16 vertical 1080p, polish video/audio, and burn in viral-style subtitles
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
-    duration = max(1, float(end) - float(start))
-    vf = "crop=ih*9/16:ih,scale=1080:1920:flags=lanczos,unsharp=5:5:0.8:5:5:0.0"
+    duration = max(1.0, float(end) - float(start))
+    vf = (
+        "crop=ih*9/16:ih,"
+        "scale=1080:1920:flags=lanczos,"
+        "eq=contrast=1.05:saturation=1.10,"
+        "unsharp=5:5:0.8:5:5:0.0"
+    )
 
     if srt_file and os.path.exists(srt_file):
-        # Escape path for FFmpeg subtitles filter
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
-            "FontName=DejaVu Sans,FontSize=11,Bold=1,"
+            "FontName=DejaVu Sans,FontSize=15,Bold=1,"
             "PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,"
-            "BorderStyle=1,Outline=1,Shadow=0,Alignment=2,MarginV=35"
+            "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
+            "Alignment=2,MarginV=55"
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
+
+    # Normalize loudness to -14 LUFS (YouTube Shorts standard)
+    af = "loudnorm=I=-14:TP=-1.5:LRA=11"
 
     subprocess.run([
         "ffmpeg", "-y",
@@ -224,9 +361,12 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
         "-i", input_file,
         "-t", str(duration),
         "-vf", vf,
+        "-af", af,
         "-c:v", "libx264", "-preset", "medium", "-crf", "18",
         "-pix_fmt", "yuv420p",
-        "-c:a", "aac", "-b:a", "192k", out_file
+        "-movflags", "+faststart",
+        "-c:a", "aac", "-b:a", "192k",
+        out_file
     ], check=True)
 
 def main():
@@ -259,7 +399,12 @@ def main():
 
         result = model.transcribe("input.mp4")
         segments = result["segments"]
-        clips = pick_clips(segments)
+        max_dur = segments[-1]["end"] if segments else None
+
+        clips = pick_clips(segments, source_title=video["title"], max_duration=max_dur)
+        if not clips:
+            print(f"No valid clips returned by Gemini for {video['id']}")
+            continue
 
         for i, clip in enumerate(clips[:3], start=1):
             out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
@@ -280,12 +425,39 @@ def main():
                 os.remove(srt_name)
 
             clip_title = clip.get("title") or f"{video['title']} - Clip {i}"
+            clip_desc = clip.get("description") or clip_title
+            comment_prompt = clip.get("comment_prompt") or "What do you think? Let me know below! 👇"
+
+            raw_hashtags = [h.strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
+            normalized_hashtags = []
+            for h in raw_hashtags:
+                if not h.startswith("#"):
+                    h = f"#{h}"
+                normalized_hashtags.append(h.lower().replace(" ", ""))
+            if "#shorts" not in normalized_hashtags:
+                normalized_hashtags.append("#shorts")
+            hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
+
+            full_description = (
+                f"{clip_desc}\n\n"
+                f"{comment_prompt}\n\n"
+                f"Follow for daily viral moments!\n\n"
+                f"{hashtag_line}\n\n"
+                f"Source: {video['url']}"
+            )
+
+            clip_tags = clip.get("tags") or ["shorts", "viral"]
+            cat_key = str(clip.get("category", "entertainment")).strip().lower()
+            category_id = CATEGORY_MAP.get(cat_key, "24")
+
             upload_to_youtube(
                 youtube,
                 video_path=out_name,
                 title=clip_title,
-                description=f"{clip_title}\n\n#Shorts",
-                privacy="public",  # Switch to "public" after confirming your first test upload
+                description=full_description,
+                tags=clip_tags,
+                category_id=category_id,
+                privacy="public",
             )
 
         save_processed(video["id"])
