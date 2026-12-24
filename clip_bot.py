@@ -133,7 +133,77 @@ def sanitize_tags(tags):
         total_chars += len(t) + 1
     return cleaned or ["shorts", "viral"]
 
-# Upload a rendered .mp4 Short to YouTube with optimized metadata
+# Build algorithm-friendly metadata so YouTube classifies the Short into the right seed audience
+def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=5):
+    # 1. Clean title (40-70 chars sweet spot, curiosity-driven, #Shorts at end)
+    raw_title = (clip.get("title") or f"{video['title']}").strip()
+    raw_title = re.sub(r'["\'#]', "", raw_title)
+    raw_title = re.sub(r"\s+", " ", raw_title).strip()
+    if "#shorts" not in raw_title.lower():
+        clean_title = f"{raw_title[:91].rstrip()} #Shorts"
+    else:
+        clean_title = raw_title[:100].rstrip()
+
+    # 2. Focused hashtag set (3-5 relevant tags only — avoids keyword stuffing penalty)
+    raw_hashtags = [str(h).strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
+    seen_tags = set()
+    final_hashtags = []
+
+    if req_hashtag:
+        final_hashtags.append(req_hashtag)
+        seen_tags.add(req_hashtag.lower())
+
+    for h in raw_hashtags:
+        clean_h = h if h.startswith("#") else f"#{h}"
+        clean_h = clean_h.lower().replace(" ", "")
+        if clean_h == "#shorts" or clean_h in seen_tags:
+            continue
+        final_hashtags.append(clean_h)
+        seen_tags.add(clean_h)
+        if len(final_hashtags) >= max_hashtags - 1:
+            break
+
+    final_hashtags.append("#shorts")
+    hashtag_line = " ".join(final_hashtags)
+
+    # 3. Search & cluster-friendly description (first line carries the primary topic signal)
+    clip_desc = (clip.get("description") or raw_title).strip()
+    comment_prompt = (clip.get("comment_prompt") or "What do you think?").strip()
+    hook_line = (clip.get("hook_line") or "").strip()
+
+    desc_parts = [
+        f"{raw_title} — {clip_desc}",
+    ]
+    if hook_line:
+        desc_parts.append(hook_line)
+    desc_parts += [
+        comment_prompt,
+        f"More daily highlights & reactions.\n{hashtag_line}",
+        f"Source: {video['url']}",
+    ]
+    full_description = "\n\n".join(desc_parts)[:4900]
+
+    # 4. Tight SEO tags (ensures creator/niche keywords stay prioritized)
+    raw_tags = list(clip.get("tags") or [])
+    if req_hashtag:
+        creator_kw = req_hashtag.lstrip("#")
+        if creator_kw.lower() not in [str(t).lower() for t in raw_tags]:
+            raw_tags.insert(0, creator_kw)
+    safe_tags = sanitize_tags(raw_tags)
+
+    # 5. Category ID
+    cat_key = str(clip.get("category", "entertainment")).strip().lower()
+    category_id = CATEGORY_MAP.get(cat_key, "24")
+
+    return {
+        "title": clean_title,
+        "description": full_description,
+        "tags": safe_tags,
+        "category_id": category_id,
+        "hashtag_line": hashtag_line,
+    }
+
+# Upload a rendered .mp4 Short to YouTube with optimized metadata & language signals
 def upload_to_youtube(
     youtube,
     video_path,
@@ -158,6 +228,8 @@ def upload_to_youtube(
             "description": safe_desc,
             "tags": safe_tags,
             "categoryId": str(category_id),
+            "defaultLanguage": "en",
+            "defaultAudioLanguage": "en",
         },
         "status": {
             "privacyStatus": privacy,
@@ -580,55 +652,30 @@ def main():
             if os.path.exists(srt_name):
                 os.remove(srt_name)
 
-            clip_title = clip.get("title") or f"{video['title']} - Clip {i}"
-            clip_desc = clip.get("description") or clip_title
-            comment_prompt = clip.get("comment_prompt") or "What do you think? 👇"
-
-            raw_hashtags = [h.strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
-            normalized_hashtags = []
-            for h in raw_hashtags:
-                if not h.startswith("#"):
-                    h = f"#{h}"
-                normalized_hashtags.append(h.lower().replace(" ", ""))
-            if "#shorts" not in normalized_hashtags:
-                normalized_hashtags.append("#shorts")
-            hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
-
-            if req_hashtag:
-                if req_hashtag.lower() not in hashtag_line.lower():
-                    hashtag_line = f"{req_hashtag} {hashtag_line}"
-                else:
-                    hashtag_line = re.sub(re.escape(req_hashtag), req_hashtag, hashtag_line, flags=re.IGNORECASE)
-
-            full_description = (
-                f"{clip_desc}\n\n"
-                f"{comment_prompt}\n\n"
-                f"Follow for daily viral moments!\n\n"
-                f"{hashtag_line}\n\n"
-                f"Source: {video['url']}"
+            meta = build_algorithm_metadata(
+                clip=clip,
+                video=video,
+                req_hashtag=req_hashtag,
+                max_hashtags=5,
             )
-
-            clip_tags = clip.get("tags") or ["shorts", "viral"]
-            cat_key = str(clip.get("category", "entertainment")).strip().lower()
-            category_id = CATEGORY_MAP.get(cat_key, "24")
 
             try:
                 video_id = upload_to_youtube(
                     youtube,
                     video_path=out_name,
-                    title=clip_title,
-                    description=full_description,
-                    tags=clip_tags,
-                    category_id=category_id,
+                    title=meta["title"],
+                    description=meta["description"],
+                    tags=meta["tags"],
+                    category_id=meta["category_id"],
                     privacy="public",
                 )
                 short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
                 send_telegram_alert(
                     f"New Short uploaded!\n"
                     f"Channel: {video['channel_id']}\n"
-                    f"Title: {clip_title}\n"
+                    f"Title: {meta['title']}\n"
                     f"Link: {short_url}\n"
-                    f"Tags: {hashtag_line}"
+                    f"Tags: {meta['hashtag_line']}"
                 )
             except HttpError as e:
                 if "uploadLimitExceeded" in str(e):
