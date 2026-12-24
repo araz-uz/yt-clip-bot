@@ -2,8 +2,12 @@ name: YouTube Clip Bot
 
 on:
   schedule:
-    - cron: "0 8 * * *" # Runs daily at 08:00 UTC (1:00 PM Tashkent)
+    - cron: "30 4 * * *" # Runs daily at 04:30 UTC (9:30 AM Tashkent)
   workflow_dispatch:
+
+concurrency:
+  group: clip-bot
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -78,11 +82,11 @@ jobs:
           path: output_clips/*.mp4
           if-no-files-found: ignore
 
-      - name: Commit processed.txt
-        if: success()
+      - name: Commit bot state
+        if: always()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add processed.txt
-          git diff --cached --quiet || git commit -m "Update processed.txt [skip ci]"
+          git add state.json processed.txt 2>/dev/null || true
+          git diff --cached --quiet || git commit -m "Update bot state [skip ci]"
           git push
