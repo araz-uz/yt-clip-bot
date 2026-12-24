@@ -31,9 +31,8 @@ MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
 
 # Per-channel rules keyed by exact UC... channel ID
-# Replace "YOURRAGE_CHANNEL_ID" with YourRAGE's exact UC... ID from channels.txt
 CHANNEL_CONFIG = {
-    "YOURRAGE_CHANNEL_ID": {
+    "UCWyDCS2xtZgab_MUlhmpQZA": {
         "required_hashtag": "#YourRAGE",
         "brand_fixes": {
             r"\byour\s+rage\b|\byo\s+rage\b|\byour\s+rache\b": "YOURRAGE",
