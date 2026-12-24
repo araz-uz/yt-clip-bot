@@ -110,7 +110,10 @@ def get_youtube_client():
         token_uri="https://oauth2.googleapis.com/token",
         client_id=client_id,
         client_secret=client_secret,
-        scopes=["https://www.googleapis.com/auth/youtube.upload"],
+        scopes=[
+            "https://www.googleapis.com/auth/youtube.upload",
+            "https://www.googleapis.com/auth/youtube.force-ssl",
+        ],
     )
     return build("youtube", "v3", credentials=creds)
 
@@ -617,7 +620,8 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Render 9:16 1080p Short with 3.5s visual pattern-interrupts, 3s hook banner & safe-zone captions
+# 5. Render 9:16 1080p Short with 3.5s pattern-interrupts, 3s hook banner,
+#    top progress bar & safe-zone captions
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
 
@@ -629,6 +633,8 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         "scale=1080:1920:flags=lanczos",
         "eq=contrast=1.08:saturation=1.15",
         "unsharp=5:5:0.8:5:5:0.0",
+        # Thin 8px yellow progress bar across the top edge to boost completion rate
+        f"drawbox=x=0:y=0:w='iw*(t/{duration:.2f})':h=8:color=yellow@0.9:t=fill",
     ]
 
     if hook_text:
@@ -653,6 +659,7 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
 
     vf = ",".join(vf_filters)
 
+    # Normalized loud audio (-14 LUFS) with tight 0.15s fade for clean looping
     fade_start = max(0.0, duration - 0.15)
     af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
 
