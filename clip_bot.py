@@ -1,6 +1,7 @@
 import os
 import re
 import json
+import time
 import subprocess
 import urllib.request
 import urllib.parse
@@ -30,6 +31,11 @@ CATEGORY_MAP = {
 
 MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
+MIN_CLIP_SCORE = 72          # Reject candidate clips below this 0-100 AI QC score
+TASHKENT_OFFSET_HOURS = 5    # UTC+5
+PUBLISH_SLOTS_LOCAL = (11, 16, 21)
+STATE_FILE = "state.json"
+LEGACY_PROCESSED_FILE = "processed.txt"
 
 # Per-channel rules keyed by exact UC... channel ID
 CHANNEL_CONFIG = {
@@ -51,7 +57,10 @@ CHANNEL_CONFIG = {
     # },
 }
 
-# Send a Telegram notification using GitHub Secrets
+
+# ---------------------------------------------------------------------------
+# Notifications & Persistent State (prevents duplicate uploads & slot clashes)
+# ---------------------------------------------------------------------------
 def send_telegram_alert(text):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
@@ -74,7 +83,36 @@ def send_telegram_alert(text):
     except Exception as e:
         print(f"Telegram notification failed: {e}")
 
-# 1. Read channel IDs from channels.txt (expects UC... channel IDs, one per line)
+
+def load_state():
+    state = {"videos": {}, "used_slots": []}
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, dict):
+                    state["videos"] = loaded.get("videos", {})
+                    state["used_slots"] = loaded.get("used_slots", [])
+        except Exception as e:
+            print(f"Warning: could not parse {STATE_FILE} ({e}); starting fresh.")
+
+    # Import legacy processed.txt IDs so old videos are never reprocessed
+    if os.path.exists(LEGACY_PROCESSED_FILE):
+        with open(LEGACY_PROCESSED_FILE, "r", encoding="utf-8") as f:
+            for line in f:
+                vid = line.strip()
+                if vid and vid not in state["videos"]:
+                    state["videos"][vid] = {"status": "completed", "clips": {}}
+    return state
+
+
+def save_state(state):
+    tmp_path = f"{STATE_FILE}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp_path, STATE_FILE)
+
+
 def get_channel_ids():
     if not os.path.exists("channels.txt"):
         return []
@@ -84,18 +122,41 @@ def get_channel_ids():
             if line.strip() and not line.strip().startswith("#")
         ]
 
-# Track already-clipped video IDs to avoid duplicates
-def load_processed(path="processed.txt"):
-    if not os.path.exists(path):
-        return set()
-    with open(path, "r", encoding="utf-8") as f:
-        return {line.strip() for line in f if line.strip()}
 
-def save_processed(video_id, path="processed.txt"):
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(f"{video_id}\n")
+# Global Tashkent (UTC+5) publishing queue: always picks the next unused 11:00 / 16:00 / 21:00 slot
+def get_next_publish_slot(state, tz_offset_hours=TASHKENT_OFFSET_HOURS, slots_local=PUBLISH_SLOTS_LOCAL):
+    tz_local = timezone(timedelta(hours=tz_offset_hours))
+    now_local = datetime.now(tz_local)
+    used_set = set(state.get("used_slots", []))
 
-# Authenticate to YouTube Data API v3 using GitHub Secrets
+    for day_offset in range(0, 30):
+        base_date = now_local.date() + timedelta(days=day_offset)
+        for hour in slots_local:
+            candidate_local = datetime(
+                base_date.year, base_date.month, base_date.day, hour, 0, 0, tzinfo=tz_local
+            )
+            if candidate_local <= now_local + timedelta(minutes=15):
+                continue
+            utc_str = candidate_local.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if utc_str not in used_set:
+                return utc_str
+    return None
+
+
+def format_tashkent_time(utc_str):
+    if not utc_str:
+        return "LIVE NOW"
+    dt = (
+        datetime.strptime(utc_str, "%Y-%m-%dT%H:%M:%SZ")
+        .replace(tzinfo=timezone.utc)
+        .astimezone(timezone(timedelta(hours=TASHKENT_OFFSET_HOURS)))
+    )
+    return dt.strftime("%Y-%m-%d %H:%M Tashkent")
+
+
+# ---------------------------------------------------------------------------
+# YouTube API Client, Metadata & Publishing
+# ---------------------------------------------------------------------------
 def get_youtube_client():
     client_id = os.environ.get("YT_CLIENT_ID")
     client_secret = os.environ.get("YT_CLIENT_SECRET")
@@ -117,7 +178,7 @@ def get_youtube_client():
     )
     return build("youtube", "v3", credentials=creds)
 
-# Keep tags clean and under YouTube's 500-char total limit
+
 def sanitize_tags(tags):
     if not tags:
         return ["shorts", "viral"]
@@ -126,9 +187,7 @@ def sanitize_tags(tags):
     total_chars = 0
     for tag in tags:
         t = re.sub(r"[#<>]", "", str(tag)).strip()
-        if not t or t.lower() in seen:
-            continue
-        if len(t) > 40:
+        if not t or t.lower() in seen or len(t) > 40:
             continue
         if total_chars + len(t) + 1 > 480:
             break
@@ -137,7 +196,7 @@ def sanitize_tags(tags):
         total_chars += len(t) + 1
     return cleaned or ["shorts", "viral"]
 
-# Build 2026 algorithm-aligned metadata: keyword-first title + 3 focused hashtags
+
 def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
     raw_title = (clip.get("title") or f"{video['title']}").strip()
     raw_title = re.sub(r'["\'#]', "", raw_title)
@@ -200,7 +259,7 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
         "hashtag_line": hashtag_line,
     }
 
-# Upload a rendered .mp4 Short to YouTube with optimized metadata, language signals & optional schedule
+
 def upload_to_youtube(
     youtube,
     video_path,
@@ -210,15 +269,13 @@ def upload_to_youtube(
     category_id="24",
     privacy="public",
     publish_at=None,
+    max_retries=3,
 ):
     clean_title = re.sub(r"\s+", " ", title.strip())
     if "#shorts" not in clean_title.lower():
         clean_title = f"{clean_title[:91].rstrip()} #Shorts"
     else:
         clean_title = clean_title[:100].rstrip()
-
-    safe_tags = sanitize_tags(tags)
-    safe_desc = (description or f"{clean_title}\n\n#Shorts")[:4900]
 
     status_body = {
         "privacyStatus": "private" if publish_at else privacy,
@@ -230,8 +287,8 @@ def upload_to_youtube(
     body = {
         "snippet": {
             "title": clean_title,
-            "description": safe_desc,
-            "tags": safe_tags,
+            "description": (description or f"{clean_title}\n\n#Shorts")[:4900],
+            "tags": sanitize_tags(tags),
             "categoryId": str(category_id),
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
@@ -239,20 +296,39 @@ def upload_to_youtube(
         "status": status_body,
     }
 
-    media = MediaFileUpload(video_path, mimetype="video/mp4", resumable=True)
-    request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+    for attempt in range(1, max_retries + 1):
+        try:
+            media = MediaFileUpload(video_path, mimetype="video/mp4", resumable=True)
+            request = youtube.videos().insert(part="snippet,status", body=body, media_body=media)
+            response = None
+            while response is None:
+                _, response = request.next_chunk()
+            video_id = response["id"]
+            label = f"scheduled {format_tashkent_time(publish_at)}" if publish_at else privacy
+            print(f"Uploaded to YouTube ({label}, cat {category_id}): https://youtube.com/shorts/{video_id}")
+            print(f"  Title: {clean_title}")
+            return video_id
+        except HttpError as e:
+            err_str = str(e)
+            if any(k in err_str for k in ("uploadLimitExceeded", "quotaExceeded", "forbidden")):
+                raise
+            if attempt < max_retries and getattr(e.resp, "status", 0) in (500, 502, 503, 504):
+                wait = 2 ** attempt
+                print(f"Transient YouTube API error (attempt {attempt}/{max_retries}); retrying in {wait}s...")
+                time.sleep(wait)
+                continue
+            raise
+        except Exception as e:
+            if attempt < max_retries:
+                wait = 2 ** attempt
+                print(f"Upload error ({type(e).__name__}, attempt {attempt}/{max_retries}); retrying in {wait}s...")
+                time.sleep(wait)
+                continue
+            raise
 
-    response = None
-    while response is None:
-        _, response = request.next_chunk()
 
-    video_id = response["id"]
-    print(f"Uploaded to YouTube ({'scheduled ' + publish_at if publish_at else privacy}, cat {category_id}): https://youtube.com/shorts/{video_id}")
-    print(f"  Title: {clean_title}")
-    return video_id
-
-# Extract the peak-contrast frame around the hook and upload it as the official Short thumbnail
-def set_custom_short_thumbnail(youtube, video_id, video_path, thumb_path="thumb.jpg"):
+def set_custom_short_thumbnail(youtube, video_id, video_path):
+    thumb_path = f"thumb_{video_id}.jpg"
     try:
         subprocess.run([
             "ffmpeg", "-y",
@@ -261,7 +337,7 @@ def set_custom_short_thumbnail(youtube, video_id, video_path, thumb_path="thumb.
             "-frames:v", "1",
             "-q:v", "2",
             thumb_path
-        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        ], check=True, timeout=60, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         if os.path.exists(thumb_path):
             media = MediaFileUpload(thumb_path, mimetype="image/jpeg", resumable=False)
@@ -273,7 +349,7 @@ def set_custom_short_thumbnail(youtube, video_id, video_path, thumb_path="thumb.
         if os.path.exists(thumb_path):
             os.remove(thumb_path)
 
-# Immediately seed the comment section with a polarizing question to trigger early replies
+
 def post_seed_comment(youtube, video_id, comment_text):
     if not comment_text:
         return
@@ -285,7 +361,7 @@ def post_seed_comment(youtube, video_id, comment_text):
                     "videoId": video_id,
                     "topLevelComment": {
                         "snippet": {
-                            "textOriginal": comment_text[:400]
+                            "textOriginal": str(comment_text)[:400]
                         }
                     }
                 }
@@ -293,9 +369,9 @@ def post_seed_comment(youtube, video_id, comment_text):
         ).execute()
         print(f"Seed comment posted on {video_id}.")
     except Exception as e:
-        print(f"Seed comment skipped (requires youtube.force-ssl OAuth scope): {e}")
+        print(f"Seed comment skipped (check youtube.force-ssl scope): {e}")
 
-# Upload the cleaned .srt file natively so YouTube indexes every topic & entity
+
 def upload_native_captions(youtube, video_id, srt_path, language="en"):
     if not srt_path or not os.path.exists(srt_path):
         return
@@ -315,24 +391,12 @@ def upload_native_captions(youtube, video_id, srt_path, language="en"):
         ).execute()
         print(f"Native SRT captions indexed for {video_id}.")
     except Exception as e:
-        print(f"Native captions skipped (requires youtube.force-ssl OAuth scope): {e}")
+        print(f"Native captions skipped (check youtube.force-ssl scope): {e}")
 
-# Schedule Clips 1, 2, 3 at exact Tashkent times (UTC+5): 11:00, 16:00, 21:00
-def get_staggered_publish_at(clip_index, tz_offset_hours=5, slots_local=(11, 16, 21)):
-    slot_hour = slots_local[(clip_index - 1) % len(slots_local)]
-    tz_tashkent = timezone(timedelta(hours=tz_offset_hours))
 
-    now_local = datetime.now(tz_tashkent)
-    target_local = now_local.replace(hour=slot_hour, minute=0, second=0, microsecond=0)
-
-    # If that slot has already passed (or is less than 15 minutes away), push to tomorrow
-    if target_local <= now_local + timedelta(minutes=15):
-        target_local += timedelta(days=1)
-
-    target_utc = target_local.astimezone(timezone.utc)
-    return target_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-# 2. Get the latest unclipped LONG video URL from a channel's /videos tab
+# ---------------------------------------------------------------------------
+# Fetch & Download Source Videos
+# ---------------------------------------------------------------------------
 def get_latest_video(channel_id, skip_ids=None):
     skip_ids = skip_ids or set()
     videos_url = f"https://www.youtube.com/channel/{channel_id}/videos"
@@ -347,7 +411,7 @@ def get_latest_video(channel_id, skip_ids=None):
         cmd += ["--cookies", "cookies.txt"]
     cmd.append(videos_url)
 
-    proc = subprocess.run(cmd, capture_output=True, text=True)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if proc.returncode != 0:
         print(f"yt-dlp error fetching {videos_url}: {proc.stderr.strip()}")
         return None
@@ -356,40 +420,38 @@ def get_latest_video(channel_id, skip_ids=None):
         line = line.strip()
         if not line:
             continue
-        data = json.loads(line)
+        try:
+            data = json.loads(line)
+        except json.JSONDecodeError:
+            continue
         vid_id = data.get("id")
         if not vid_id or vid_id in skip_ids:
             continue
-        title = data.get("title", vid_id)
         return {
-            "title": title,
+            "title": data.get("title", vid_id),
             "url": f"https://www.youtube.com/watch?v={vid_id}",
             "id": vid_id,
             "channel_id": channel_id,
         }
     return None
 
-# 3. Download video with yt-dlp (multiple clients + full error logging)
+
 def download_video(url, out_path="input.mp4"):
     if os.path.exists(out_path):
         os.remove(out_path)
 
     attempts = []
-
-    if os.path.exists("cookies.txt"):
-        size = os.path.getsize("cookies.txt")
-        print(f"cookies.txt found ({size} bytes)")
-        if size > 50:
-            attempts.append([
-                "yt-dlp",
-                "--cookies", "cookies.txt",
-                "--js-runtimes", "deno",
-                "--remote-components", "ejs:github",
-                "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
-                "--merge-output-format", "mp4",
-                "-o", out_path,
-                url,
-            ])
+    if os.path.exists("cookies.txt") and os.path.getsize("cookies.txt") > 50:
+        attempts.append([
+            "yt-dlp",
+            "--cookies", "cookies.txt",
+            "--js-runtimes", "deno",
+            "--remote-components", "ejs:github",
+            "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
+            "--merge-output-format", "mp4",
+            "-o", out_path,
+            url,
+        ])
 
     attempts.append([
         "yt-dlp",
@@ -411,7 +473,7 @@ def download_video(url, out_path="input.mp4"):
     last_error = ""
     for i, cmd in enumerate(attempts, start=1):
         print(f"Download attempt {i}/{len(attempts)}...")
-        proc = subprocess.run(cmd, capture_output=True, text=True)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
         if proc.returncode == 0 and os.path.exists(out_path):
             print(f"Download succeeded on attempt {i}.")
             return out_path
@@ -421,7 +483,10 @@ def download_video(url, out_path="input.mp4"):
 
     raise RuntimeError(f"All download attempts failed for {url}. Last error:\n{last_error}")
 
-# Helper: Use FFmpeg silencedetect to find a real quiet pause (min_dur=0.25s ignores micro-pauses)
+
+# ---------------------------------------------------------------------------
+# Audio-Aware Boundaries & AI Clip Selection + Quality Gate
+# ---------------------------------------------------------------------------
 def find_nearest_silence(audio_file, window_start, window_end, noise_db="-24dB", min_dur=0.25, prefer="first"):
     window_start = max(0.0, float(window_start))
     dur = max(0.5, float(window_end) - window_start)
@@ -433,20 +498,14 @@ def find_nearest_silence(audio_file, window_start, window_end, noise_db="-24dB",
         "-af", f"silencedetect=noise={noise_db}:d={min_dur}",
         "-f", "null", "-"
     ]
-    proc = subprocess.run(cmd, capture_output=True, text=True)
-    output = proc.stderr or ""
-
-    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", output)]
-
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=60)
+    starts = [float(x) for x in re.findall(r"silence_start:\s*([0-9.]+)", proc.stderr or "")]
     if not starts:
         return None
-
     silences = [window_start + s + 0.05 for s in starts]
-    if prefer == "last":
-        return silences[-1]
-    return silences[0]
+    return silences[-1] if prefer == "last" else silences[0]
 
-# Helper: Snap clip start/end using word timestamps AND real FFmpeg audio silence
+
 def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=None):
     snapped_start = start
     silence_before = find_nearest_silence(input_file, max(0.0, start - 4.0), start + 0.5, prefer="last")
@@ -474,20 +533,24 @@ def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=
 
     return round(max(0.0, snapped_start), 2), round(snapped_end, 2)
 
-# 4. Ask Gemini to pick genuinely exciting, high-retention 22-38s moments
+
+def clips_overlap(a, b, min_overlap=4.0):
+    overlap = min(a["end"], b["end"]) - max(a["start"], b["start"])
+    return overlap >= min_overlap
+
+
 def pick_clips(input_file, segments, source_title="", max_duration=None, extra_prompt=""):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
         [f"[{s['start']:.1f}s - {s['end']:.1f}s] {s['text'].strip()}" for s in segments if s["text"].strip()]
     )
-
     extra_block = f"\n{extra_prompt.strip()}" if extra_prompt else ""
 
     prompt = f"""
 You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips, filler openings, and abrupt cuts.
 Source video title: "{source_title}"
 
-Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR FUNNY moments.
+Analyze this timestamped transcript and pick UP TO 4 DISTINCT candidate moments, scored honestly from 0 to 100.
 
 ANTI-BORING & HOOK RULES (STRICT):
 - DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).{extra_block}
@@ -497,6 +560,15 @@ ANTI-BORING & HOOK RULES (STRICT):
 - Every clip MUST be between 22 and 38 seconds long — cut dead air and end right on the punchline so viewers replay it immediately.
 - End at the END of a complete statement — NEVER cut off mid-sentence or right after a question.
 - Keep the tone positive and engaging.
+- Do NOT pick overlapping moments.
+
+QUALITY SCORE ("score": integer 0-100):
+Score each candidate strictly on:
+- Hook strength (first 2 seconds)
+- Context independence (makes sense without watching the full video)
+- Emotional intensity / reaction energy
+- Payoff (delivers on the hook)
+- Replay potential
 
 METADATA RULES:
 - "title": Punchy, curiosity-driven title under 58 characters. Do NOT include #Shorts or quotes.
@@ -507,20 +579,7 @@ METADATA RULES:
 - "tags": 8-12 SEO keyword tags (no # symbol, 1-3 words each).
 - "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
 
-Return ONLY valid JSON as a list of 3 objects. No markdown, no extra text.
-Example:
-[{{
-  "start": 142.5,
-  "end": 172.0,
-  "title": "He couldn't believe what happened next",
-  "hook_line": "Wait until the end",
-  "description": "Watch the wildest moment from this video.",
-  "comment_prompt": "What would you have done here? 👇",
-  "hashtags": ["#viral", "#trending", "#shorts"],
-  "tags": ["viral", "highlights", "youtube shorts"],
-  "category": "entertainment"
-}}]
-
+Return ONLY valid JSON as a list of objects. No markdown, no extra text.
 Transcript:
 {transcript_text[:28000]}
 """
@@ -544,9 +603,13 @@ Transcript:
             raise ValueError(f"Gemini did not return valid JSON:\n{raw[:500]}")
         clips = json.loads(match.group(0))
 
-    valid_clips = []
+    candidates = []
     for clip in clips:
         try:
+            score = int(clip.get("score", 75))
+            if score < MIN_CLIP_SCORE:
+                print(f"Skipping low-score clip ({score}/100): {clip.get('title', '')}")
+                continue
             raw_start = max(0.0, float(clip["start"]))
             raw_end = float(clip["end"])
             start, end = snap_clip_to_audio_and_words(
@@ -559,15 +622,28 @@ Transcript:
                 end = start + 44.0
             clip["start"] = round(start, 2)
             clip["end"] = round(end, 2)
-            valid_clips.append(clip)
+            clip["score"] = score
+            candidates.append(clip)
         except (KeyError, TypeError, ValueError):
             continue
 
-    non_intro = [c for c in valid_clips if c["start"] >= 10.0]
-    chosen = non_intro if len(non_intro) >= 2 else valid_clips
-    return chosen[:CLIPS_PER_CHANNEL]
+    # Sort highest-scoring first and drop any overlapping clips
+    candidates.sort(key=lambda c: c.get("score", 0), reverse=True)
+    selected = []
+    for cand in candidates:
+        if any(clips_overlap(cand, existing) for existing in selected):
+            print(f"Skipping overlapping clip: {cand.get('title', '')}")
+            continue
+        selected.append(cand)
+        if len(selected) >= CLIPS_PER_CHANNEL:
+            break
 
-# Helper: Format seconds to SRT timestamp (HH:MM:SS,mmm)
+    return selected
+
+
+# ---------------------------------------------------------------------------
+# Adaptive Pause-Aware Subtitles & Video Rendering
+# ---------------------------------------------------------------------------
 def format_srt_time(seconds):
     seconds = max(0.0, float(seconds))
     hrs = int(seconds // 3600)
@@ -576,14 +652,12 @@ def format_srt_time(seconds):
     millis = int((seconds - int(seconds)) * 1000)
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
-# Helper: Build a word-accurate .srt subtitle file locked to Whisper word_timestamps
-def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=None):
+
+def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.35, brand_fixes=None):
     clip_start = float(start)
     clip_end = float(end)
-    lines = []
-    idx = 1
-
     all_words = []
+
     for seg in segments:
         for w in seg.get("words", []):
             w_start = float(w["start"])
@@ -599,10 +673,26 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
                 "end": min(clip_end - clip_start, w_end - clip_start),
             })
 
-    fixes = brand_fixes or {}
+    if not all_words:
+        return False
 
-    for i in range(0, len(all_words), max_words):
-        chunk = all_words[i:i + max_words]
+    # Adaptive grouping: break on max_words, natural pause (>0.35s), or sentence punctuation
+    chunks = []
+    current = []
+    for idx_w, word in enumerate(all_words):
+        current.append(word)
+        is_last = idx_w == len(all_words) - 1
+        has_punct = bool(re.search(r"[.?!,;]$", word["text"]))
+        has_pause = (not is_last) and ((all_words[idx_w + 1]["start"] - word["end"]) >= pause_split)
+
+        if len(current) >= max_words or has_punct or has_pause or is_last:
+            chunks.append(current)
+            current = []
+
+    fixes = brand_fixes or {}
+    lines = []
+    idx = 1
+    for chunk in chunks:
         chunk_text = " ".join(w["text"] for w in chunk)
         for pattern, replacement in fixes.items():
             chunk_text = re.sub(pattern, replacement, chunk_text, flags=re.IGNORECASE)
@@ -620,8 +710,7 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Render 9:16 1080p Short with 3.5s pattern-interrupts, 3s hook banner,
-#    top progress bar & safe-zone captions
+
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
 
@@ -633,7 +722,6 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         "scale=1080:1920:flags=lanczos",
         "eq=contrast=1.08:saturation=1.15",
         "unsharp=5:5:0.8:5:5:0.0",
-        # Thin 8px yellow progress bar across the top edge to boost completion rate
         f"drawbox=x=0:y=0:w='iw*(t/{duration:.2f})':h=8:color=yellow@0.9:t=fill",
     ]
 
@@ -658,8 +746,6 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         vf_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
 
     vf = ",".join(vf_filters)
-
-    # Normalized loud audio (-14 LUFS) with tight 0.15s fade for clean looping
     fade_start = max(0.0, duration - 0.15)
     af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
 
@@ -675,12 +761,20 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         "-movflags", "+faststart",
         "-c:a", "aac", "-b:a", "192k",
         out_file
-    ], check=True)
+    ], check=True, timeout=600)
 
+
+# ---------------------------------------------------------------------------
+# Main Pipeline
+# ---------------------------------------------------------------------------
 def main():
     os.makedirs("output_clips", exist_ok=True)
-    processed = load_processed()
-    print(f"Loaded {len(processed)} previously processed video(s).")
+    state = load_state()
+    completed_ids = {
+        vid for vid, info in state["videos"].items()
+        if info.get("status") == "completed"
+    }
+    print(f"Loaded state: {len(completed_ids)} completed video(s), {len(state['used_slots'])} scheduled slot(s).")
 
     channels = get_channel_ids()[:MAX_CHANNELS]
     if not channels:
@@ -688,7 +782,7 @@ def main():
         return
 
     videos_to_process = []
-    queued_ids = set(processed)
+    queued_ids = set(completed_ids)
     for ch_id in channels:
         candidate = get_latest_video(ch_id, skip_ids=queued_ids)
         if candidate:
@@ -708,107 +802,135 @@ def main():
     model = whisper.load_model("base")
 
     for video in videos_to_process:
+        vid_id = video["id"]
         ch_cfg = CHANNEL_CONFIG.get(video["channel_id"], {})
         brand_fixes = ch_cfg.get("brand_fixes", {})
         extra_prompt = ch_cfg.get("extra_prompt", "")
         req_hashtag = ch_cfg.get("required_hashtag")
 
+        vid_state = state["videos"].setdefault(vid_id, {"status": "in_progress", "clips": {}})
+        save_state(state)
+
         print(f"\n=== Processing: {video['title']} ({video['url']}) ===")
-        download_video(video["url"], "input.mp4")
+        input_path = f"input_{vid_id}.mp4"
+        try:
+            download_video(video["url"], input_path)
 
-        print("Transcribing with word-level timestamps...")
-        result = model.transcribe("input.mp4", word_timestamps=True)
-        segments = result["segments"]
-        max_dur = segments[-1]["end"] if segments else None
+            print("Transcribing with word-level timestamps...")
+            result = model.transcribe(input_path, word_timestamps=True)
+            segments = result["segments"]
+            max_dur = segments[-1]["end"] if segments else None
 
-        clips = pick_clips(
-            "input.mp4",
-            segments,
-            source_title=video["title"],
-            max_duration=max_dur,
-            extra_prompt=extra_prompt,
-        )
-        if not clips:
-            print(f"No valid clips returned by Gemini for {video['id']}")
-            continue
-
-        for i, clip in enumerate(clips[:CLIPS_PER_CHANNEL], start=1):
-            out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
-            srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
-
-            has_subs = create_clip_srt(
+            clips = pick_clips(
+                input_path,
                 segments,
-                clip["start"],
-                clip["end"],
-                srt_name,
-                brand_fixes=brand_fixes,
+                source_title=video["title"],
+                max_duration=max_dur,
+                extra_prompt=extra_prompt,
             )
-            print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
-            cut_vertical_clip(
-                "input.mp4",
-                clip["start"],
-                clip["end"],
-                out_name,
-                srt_file=srt_name if has_subs else None,
-                hook_text=clip.get("hook_line"),
-            )
+            if not clips:
+                print(f"No clips passed QC threshold ({MIN_CLIP_SCORE}/100) for {vid_id}.")
+                vid_state["status"] = "completed"
+                save_state(state)
+                continue
 
-            meta = build_algorithm_metadata(
-                clip=clip,
-                video=video,
-                req_hashtag=req_hashtag,
-                max_hashtags=3,
-            )
-            publish_at = get_staggered_publish_at(clip_index=i)
+            for i, clip in enumerate(clips[:CLIPS_PER_CHANNEL], start=1):
+                clip_key = f"clip_{i}"
+                if vid_state["clips"].get(clip_key, {}).get("status") == "uploaded":
+                    print(f"Skipping {vid_id} {clip_key} (already uploaded in state.json).")
+                    continue
 
-            try:
-                video_id = upload_to_youtube(
-                    youtube,
-                    video_path=out_name,
-                    title=meta["title"],
-                    description=meta["description"],
-                    tags=meta["tags"],
-                    category_id=meta["category_id"],
-                    privacy="public",
-                    publish_at=publish_at,
+                out_name = f"output_clips/{vid_id}_{clip_key}.mp4"
+                srt_name = f"output_clips/{vid_id}_{clip_key}.srt"
+
+                has_subs = create_clip_srt(
+                    segments,
+                    clip["start"],
+                    clip["end"],
+                    srt_name,
+                    brand_fixes=brand_fixes,
                 )
-                set_custom_short_thumbnail(youtube, video_id, out_name)
-                if has_subs:
-                    upload_native_captions(youtube, video_id, srt_name)
-                post_seed_comment(youtube, video_id, clip.get("comment_prompt"))
-
-                short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
-                tashkent_time = (
-                    datetime.strptime(publish_at, "%Y-%m-%dT%H:%M:%SZ")
-                    .replace(tzinfo=timezone.utc)
-                    .astimezone(timezone(timedelta(hours=5)))
-                    .strftime("%Y-%m-%d %H:%M Tashkent")
-                ) if publish_at else None
-                schedule_note = f"Scheduled: {tashkent_time}" if tashkent_time else "Status: LIVE NOW"
-
-                send_telegram_alert(
-                    f"New Short uploaded!\n"
-                    f"{schedule_note}\n"
-                    f"Channel: {video['channel_id']}\n"
-                    f"Title: {meta['title']}\n"
-                    f"Link: {short_url}\n"
-                    f"Tags: {meta['hashtag_line']}"
+                print(
+                    f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s "
+                    f"(score: {clip.get('score', '?')}/100, subs: {has_subs})"
                 )
-            except HttpError as e:
-                if "uploadLimitExceeded" in str(e):
-                    print("Hit YouTube daily upload limit. Stopping further uploads for this run.")
-                    send_telegram_alert(
-                        "YouTube daily upload limit reached (uploadLimitExceeded). "
-                        f"Stopping at {video['id']}; NOT marked processed so it retries next time."
+                cut_vertical_clip(
+                    input_path,
+                    clip["start"],
+                    clip["end"],
+                    out_name,
+                    srt_file=srt_name if has_subs else None,
+                    hook_text=clip.get("hook_line"),
+                )
+
+                meta = build_algorithm_metadata(
+                    clip=clip,
+                    video=video,
+                    req_hashtag=req_hashtag,
+                    max_hashtags=3,
+                )
+                publish_at = get_next_publish_slot(state)
+
+                try:
+                    youtube_id = upload_to_youtube(
+                        youtube,
+                        video_path=out_name,
+                        title=meta["title"],
+                        description=meta["description"],
+                        tags=meta["tags"],
+                        category_id=meta["category_id"],
+                        privacy="public",
+                        publish_at=publish_at,
                     )
-                    return
-                raise
-            finally:
-                if os.path.exists(srt_name):
-                    os.remove(srt_name)
 
-        save_processed(video["id"])
-        processed.add(video["id"])
+                    # Save immediately so a later failure never duplicates this clip
+                    vid_state["clips"][clip_key] = {
+                        "status": "uploaded",
+                        "youtube_id": youtube_id,
+                        "start": clip["start"],
+                        "end": clip["end"],
+                        "score": clip.get("score"),
+                        "publish_at": publish_at,
+                    }
+                    if publish_at:
+                        state["used_slots"].append(publish_at)
+                    save_state(state)
+
+                    set_custom_short_thumbnail(youtube, youtube_id, out_name)
+                    if has_subs:
+                        upload_native_captions(youtube, youtube_id, srt_name)
+                    post_seed_comment(youtube, youtube_id, clip.get("comment_prompt"))
+
+                    short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){youtube_id}"
+                    schedule_note = f"Scheduled: {format_tashkent_time(publish_at)}"
+                    send_telegram_alert(
+                        f"New Short uploaded! (QC {clip.get('score', '?')}/100)\n"
+                        f"{schedule_note}\n"
+                        f"Channel: {video['channel_id']}\n"
+                        f"Title: {meta['title']}\n"
+                        f"Link: {short_url}\n"
+                        f"Tags: {meta['hashtag_line']}"
+                    )
+                except HttpError as e:
+                    err_str = str(e)
+                    if "uploadLimitExceeded" in err_str or "quotaExceeded" in err_str:
+                        print("Hit YouTube upload/quota limit. Stopping run safely; uploaded clips are saved.")
+                        send_telegram_alert(
+                            f"YouTube limit reached ({'uploadLimitExceeded' if 'uploadLimitExceeded' in err_str else 'quotaExceeded'}). "
+                            f"Progress saved in {STATE_FILE}; remaining clips will retry next run."
+                        )
+                        return
+                    raise
+                finally:
+                    if os.path.exists(srt_name):
+                        os.remove(srt_name)
+
+            vid_state["status"] = "completed"
+            save_state(state)
+        finally:
+            if os.path.exists(input_path):
+                os.remove(input_path)
+
 
 if __name__ == "__main__":
     try:
