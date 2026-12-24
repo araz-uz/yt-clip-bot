@@ -536,8 +536,8 @@ def main():
         print(f"No valid clips returned by Gemini for {video['id']}")
         return
 
-    # Cut up to 2 punchy clips per run to stay under YouTube's rolling 24-hour cap
-    for i, clip in enumerate(clips[:2], start=1):
+    # Cut up to 3 punchy clips per run (stop safely if YouTube hits uploadLimitExceeded)
+    for i, clip in enumerate(clips[:3], start=1):
         out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
         srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
 
