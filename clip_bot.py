@@ -31,9 +31,9 @@ CATEGORY_MAP = {
 
 MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
-MIN_CLIP_SCORE = 72          # Reject candidate clips below this 0-100 AI QC score
+MIN_CLIP_SCORE = 65          # Lowered from 72 so strong clips pass while weak ones are skipped
 MIN_CLIP_DURATION = 22.0     # Matches Gemini prompt exactly
-MAX_CLIP_DURATION = 38.0     # Matches Gemini prompt exactly
+MAX_CLIP_DURATION = 45.0     # Slightly wider ceiling so silence snapping doesn't drop great moments
 TASHKENT_OFFSET_HOURS = 5    # UTC+5
 PUBLISH_SLOTS_LOCAL = (11, 16, 21)
 STATE_FILE = "state.json"
@@ -125,7 +125,6 @@ def get_channel_ids():
 
 
 def make_stable_clip_id(video_id, start, end):
-    # Normalized 2-second buckets so slight Whisper/snap shifts map to the same clip ID
     s_bucket = int(round(float(start) / 2.0) * 2)
     e_bucket = int(round(float(end) / 2.0) * 2)
     return f"{video_id}_{s_bucket}_{e_bucket}"
@@ -510,7 +509,6 @@ def find_nearest_silence(audio_file, window_start, window_end, noise_db="-24dB",
 
 def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=None):
     snapped_start = start
-    # Use silence_end so clip starts right where speech resumes after a pause
     silence_before = find_nearest_silence(
         input_file, max(0.0, start - 4.0), start + 0.5, boundary="end", prefer="last"
     )
@@ -523,7 +521,6 @@ def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=
             snapped_start = max(0.0, float(closest["start"]) - 0.1)
 
     snapped_end = end
-    # Use silence_start so clip ends right when the trailing pause begins
     silence_after = find_nearest_silence(
         input_file, end, end + 6.0, boundary="start", prefer="first"
     )
@@ -634,12 +631,12 @@ Transcript:
             parsed = json.loads(match.group(0))
 
         if isinstance(parsed, list):
+            print(f"  Chunk {chunk_idx} returned {len(parsed)} candidate(s).")
             all_raw_candidates.extend(parsed)
 
     candidates = []
     for clip in all_raw_candidates:
         try:
-            # Strict fail-closed QC score check
             if "score" not in clip:
                 print(f"Skipping clip without QC score: {clip.get('title', '')}")
                 continue
@@ -651,6 +648,7 @@ Transcript:
             raw_start = max(0.0, float(clip["start"]))
             raw_end = float(clip["end"])
             if max_duration and raw_start >= float(max_duration):
+                print(f"Skipping out-of-bounds clip ({raw_start}s >= {max_duration}s): {clip.get('title', '')}")
                 continue
 
             start, end = snap_clip_to_audio_and_words(
@@ -658,17 +656,21 @@ Transcript:
             )
             duration = end - start
             if duration < MIN_CLIP_DURATION:
+                print(f"Skipping too-short clip ({duration:.1f}s < {MIN_CLIP_DURATION}s): {clip.get('title', '')}")
                 continue
             if duration > MAX_CLIP_DURATION:
                 end = min(start + MAX_CLIP_DURATION, float(max_duration) if max_duration else start + MAX_CLIP_DURATION)
             if (end - start) < MIN_CLIP_DURATION:
+                print(f"Skipping too-short clip after clamping ({end - start:.1f}s): {clip.get('title', '')}")
                 continue
 
             clip["start"] = round(start, 2)
             clip["end"] = round(end, 2)
             clip["score"] = score
             candidates.append(clip)
-        except (KeyError, TypeError, ValueError):
+            print(f"  Accepted candidate ({score}/100, {clip['end'] - clip['start']:.1f}s): {clip.get('title', '')}")
+        except (KeyError, TypeError, ValueError) as e:
+            print(f"Skipping malformed candidate ({e}): {clip}")
             continue
 
     candidates.sort(key=lambda c: c.get("score", 0), reverse=True)
