@@ -4,6 +4,7 @@ import json
 import subprocess
 import urllib.request
 import urllib.parse
+from datetime import datetime, timedelta, timezone
 import whisper
 from google import genai
 from google.oauth2.credentials import Credentials
@@ -196,7 +197,7 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
         "hashtag_line": hashtag_line,
     }
 
-# Upload a rendered .mp4 Short to YouTube with optimized metadata & language signals
+# Upload a rendered .mp4 Short to YouTube with optimized metadata, language signals & optional schedule
 def upload_to_youtube(
     youtube,
     video_path,
@@ -205,6 +206,7 @@ def upload_to_youtube(
     tags=None,
     category_id="24",
     privacy="public",
+    publish_at=None,
 ):
     clean_title = re.sub(r"\s+", " ", title.strip())
     if "#shorts" not in clean_title.lower():
@@ -215,6 +217,13 @@ def upload_to_youtube(
     safe_tags = sanitize_tags(tags)
     safe_desc = (description or f"{clean_title}\n\n#Shorts")[:4900]
 
+    status_body = {
+        "privacyStatus": "private" if publish_at else privacy,
+        "selfDeclaredMadeForKids": False,
+    }
+    if publish_at:
+        status_body["publishAt"] = publish_at
+
     body = {
         "snippet": {
             "title": clean_title,
@@ -224,10 +233,7 @@ def upload_to_youtube(
             "defaultLanguage": "en",
             "defaultAudioLanguage": "en",
         },
-        "status": {
-            "privacyStatus": privacy,
-            "selfDeclaredMadeForKids": False,
-        },
+        "status": status_body,
     }
 
     media = MediaFileUpload(video_path, mimetype="video/mp4", resumable=True)
@@ -238,7 +244,7 @@ def upload_to_youtube(
         _, response = request.next_chunk()
 
     video_id = response["id"]
-    print(f"Uploaded to YouTube ({privacy}, cat {category_id}): https://youtube.com/shorts/{video_id}")
+    print(f"Uploaded to YouTube ({'scheduled ' + publish_at if publish_at else privacy}, cat {category_id}): https://youtube.com/shorts/{video_id}")
     print(f"  Title: {clean_title}")
     return video_id
 
@@ -285,6 +291,43 @@ def post_seed_comment(youtube, video_id, comment_text):
         print(f"Seed comment posted on {video_id}.")
     except Exception as e:
         print(f"Seed comment skipped (requires youtube.force-ssl OAuth scope): {e}")
+
+# Upload the cleaned .srt file natively so YouTube indexes every topic & entity
+def upload_native_captions(youtube, video_id, srt_path, language="en"):
+    if not srt_path or not os.path.exists(srt_path):
+        return
+    try:
+        media = MediaFileUpload(srt_path, mimetype="application/octet-stream", resumable=False)
+        youtube.captions().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": video_id,
+                    "language": language,
+                    "name": "English",
+                    "isDraft": False,
+                }
+            },
+            media_body=media,
+        ).execute()
+        print(f"Native SRT captions indexed for {video_id}.")
+    except Exception as e:
+        print(f"Native captions skipped (requires youtube.force-ssl OAuth scope): {e}")
+
+# Schedule Clips 1, 2, 3 at exact Tashkent times (UTC+5): 11:00, 16:00, 21:00
+def get_staggered_publish_at(clip_index, tz_offset_hours=5, slots_local=(11, 16, 21)):
+    slot_hour = slots_local[(clip_index - 1) % len(slots_local)]
+    tz_tashkent = timezone(timedelta(hours=tz_offset_hours))
+
+    now_local = datetime.now(tz_tashkent)
+    target_local = now_local.replace(hour=slot_hour, minute=0, second=0, microsecond=0)
+
+    # If that slot has already passed (or is less than 15 minutes away), push to tomorrow
+    if target_local <= now_local + timedelta(minutes=15):
+        target_local += timedelta(days=1)
+
+    target_utc = target_local.astimezone(timezone.utc)
+    return target_utc.strftime("%Y-%m-%dT%H:%M:%SZ")
 
 # 2. Get the latest unclipped LONG video URL from a channel's /videos tab
 def get_latest_video(channel_id, skip_ids=None):
@@ -703,15 +746,13 @@ def main():
                 hook_text=clip.get("hook_line"),
             )
 
-            if os.path.exists(srt_name):
-                os.remove(srt_name)
-
             meta = build_algorithm_metadata(
                 clip=clip,
                 video=video,
                 req_hashtag=req_hashtag,
                 max_hashtags=3,
             )
+            publish_at = get_staggered_publish_at(clip_index=i)
 
             try:
                 video_id = upload_to_youtube(
@@ -722,13 +763,25 @@ def main():
                     tags=meta["tags"],
                     category_id=meta["category_id"],
                     privacy="public",
+                    publish_at=publish_at,
                 )
                 set_custom_short_thumbnail(youtube, video_id, out_name)
+                if has_subs:
+                    upload_native_captions(youtube, video_id, srt_name)
                 post_seed_comment(youtube, video_id, clip.get("comment_prompt"))
 
                 short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
+                tashkent_time = (
+                    datetime.strptime(publish_at, "%Y-%m-%dT%H:%M:%SZ")
+                    .replace(tzinfo=timezone.utc)
+                    .astimezone(timezone(timedelta(hours=5)))
+                    .strftime("%Y-%m-%d %H:%M Tashkent")
+                ) if publish_at else None
+                schedule_note = f"Scheduled: {tashkent_time}" if tashkent_time else "Status: LIVE NOW"
+
                 send_telegram_alert(
                     f"New Short uploaded!\n"
+                    f"{schedule_note}\n"
                     f"Channel: {video['channel_id']}\n"
                     f"Title: {meta['title']}\n"
                     f"Link: {short_url}\n"
@@ -743,6 +796,9 @@ def main():
                     )
                     return
                 raise
+            finally:
+                if os.path.exists(srt_name):
+                    os.remove(srt_name)
 
         save_processed(video["id"])
         processed.add(video["id"])
