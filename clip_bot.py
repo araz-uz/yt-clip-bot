@@ -30,6 +30,26 @@ CATEGORY_MAP = {
 MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
 
+# Per-channel rules keyed by exact UC... channel ID
+CHANNEL_CONFIG = {
+    "YOURRAGE_CHANNEL_ID": {
+        "required_hashtag": "#YourRAGE",
+        "brand_fixes": {
+            r"\byour\s+rage\b|\byo\s+rage\b|\byour\s+rache\b": "YOURRAGE",
+        },
+        "extra_prompt": (
+            "- Prioritize funny moments, big reactions, rages, memorable quotes, and one-liners.\n"
+            "- NEVER pick clips that portray the creator in a negative light or create hate-farming drama."
+        ),
+    },
+    # Add Source 2, 3, 4, 5 here in the exact same format:
+    # "UCxxxxxxxxxxxxxxxxxxxxxx": {
+    #     "required_hashtag": "#Example",
+    #     "brand_fixes": {},
+    #     "extra_prompt": "",
+    # },
+}
+
 # Send a Telegram notification using GitHub Secrets
 def send_telegram_alert(text):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -300,11 +320,13 @@ def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=
     return round(max(0.0, snapped_start), 2), round(snapped_end, 2)
 
 # 4. Ask Gemini to pick genuinely exciting, high-retention 30-50s moments
-def pick_clips(input_file, segments, source_title="", max_duration=None):
+def pick_clips(input_file, segments, source_title="", max_duration=None, extra_prompt=""):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
         [f"[{s['start']:.1f}s - {s['end']:.1f}s] {s['text'].strip()}" for s in segments if s["text"].strip()]
     )
+
+    extra_block = f"\n{extra_prompt.strip()}" if extra_prompt else ""
 
     prompt = f"""
 You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips and abrupt cuts.
@@ -313,7 +335,7 @@ Source video title: "{source_title}"
 Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR IMPRESSIVE moments.
 
 ANTI-BORING & PACING RULES (STRICT):
-- DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).
+- DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).{extra_block}
 - Pick moments with BIG REACTIONS, shocking facts, mind-blowing reveals, or funny creator energy.
 - Every clip MUST be between 30 and 50 seconds long.
 - Start on a complete, punchy hook sentence.
@@ -399,7 +421,7 @@ def format_srt_time(seconds):
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
 # Helper: Build a word-accurate .srt subtitle file locked to Whisper word_timestamps
-def create_clip_srt(segments, start, end, srt_path, max_words=3):
+def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=None):
     clip_start = float(start)
     clip_end = float(end)
     lines = []
@@ -421,15 +443,13 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3):
                 "end": min(clip_end - clip_start, w_end - clip_start),
             })
 
+    fixes = brand_fixes or {}
+
     for i in range(0, len(all_words), max_words):
         chunk = all_words[i:i + max_words]
         chunk_text = " ".join(w["text"] for w in chunk)
-        chunk_text = re.sub(
-            r"\bbox\s*a?\s*(ble|bel|bell|bill|able)\b",
-            "BOXABL",
-            chunk_text,
-            flags=re.IGNORECASE,
-        )
+        for pattern, replacement in fixes.items():
+            chunk_text = re.sub(pattern, replacement, chunk_text, flags=re.IGNORECASE)
         c_start = chunk[0]["start"]
         c_end = chunk[-1]["end"]
         if c_end > c_start:
@@ -512,6 +532,11 @@ def main():
     model = whisper.load_model("base")
 
     for video in videos_to_process:
+        ch_cfg = CHANNEL_CONFIG.get(video["channel_id"], {})
+        brand_fixes = ch_cfg.get("brand_fixes", {})
+        extra_prompt = ch_cfg.get("extra_prompt", "")
+        req_hashtag = ch_cfg.get("required_hashtag")
+
         print(f"\n=== Processing: {video['title']} ({video['url']}) ===")
         download_video(video["url"], "input.mp4")
 
@@ -520,7 +545,13 @@ def main():
         segments = result["segments"]
         max_dur = segments[-1]["end"] if segments else None
 
-        clips = pick_clips("input.mp4", segments, source_title=video["title"], max_duration=max_dur)
+        clips = pick_clips(
+            "input.mp4",
+            segments,
+            source_title=video["title"],
+            max_duration=max_dur,
+            extra_prompt=extra_prompt,
+        )
         if not clips:
             print(f"No valid clips returned by Gemini for {video['id']}")
             continue
@@ -529,7 +560,13 @@ def main():
             out_name = f"output_clips/{video['id']}_clip_{i}.mp4"
             srt_name = f"output_clips/{video['id']}_clip_{i}.srt"
 
-            has_subs = create_clip_srt(segments, clip["start"], clip["end"], srt_name)
+            has_subs = create_clip_srt(
+                segments,
+                clip["start"],
+                clip["end"],
+                srt_name,
+                brand_fixes=brand_fixes,
+            )
             print(f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s (subs: {has_subs})")
             cut_vertical_clip(
                 "input.mp4",
@@ -555,6 +592,12 @@ def main():
             if "#shorts" not in normalized_hashtags:
                 normalized_hashtags.append("#shorts")
             hashtag_line = " ".join(dict.fromkeys(normalized_hashtags))
+
+            if req_hashtag:
+                if req_hashtag.lower() not in hashtag_line.lower():
+                    hashtag_line = f"{req_hashtag} {hashtag_line}"
+                else:
+                    hashtag_line = re.sub(re.escape(req_hashtag), req_hashtag, hashtag_line, flags=re.IGNORECASE)
 
             full_description = (
                 f"{clip_desc}\n\n"
