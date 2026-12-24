@@ -133,18 +133,22 @@ def sanitize_tags(tags):
         total_chars += len(t) + 1
     return cleaned or ["shorts", "viral"]
 
-# Build algorithm-friendly metadata so YouTube classifies the Short into the right seed audience
-def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=5):
-    # 1. Clean title (40-70 chars sweet spot, curiosity-driven, #Shorts at end)
+# Build 2026 algorithm-aligned metadata: keyword-first title + 3 focused hashtags
+def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
+    # 1. Title is a primary ranking & search signal in 2026 — keep keywords front-loaded
     raw_title = (clip.get("title") or f"{video['title']}").strip()
     raw_title = re.sub(r'["\'#]', "", raw_title)
     raw_title = re.sub(r"\s+", " ", raw_title).strip()
+    if req_hashtag:
+        creator_name = req_hashtag.lstrip("#")
+        if creator_name.lower() not in raw_title.lower():
+            raw_title = f"{creator_name}: {raw_title}"
     if "#shorts" not in raw_title.lower():
         clean_title = f"{raw_title[:91].rstrip()} #Shorts"
     else:
         clean_title = raw_title[:100].rstrip()
 
-    # 2. Focused hashtag set (3-5 relevant tags only — avoids keyword stuffing penalty)
+    # 2. Focused hashtag set (3 relevant hashtags is the clean 2026 range)
     raw_hashtags = [str(h).strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
     seen_tags = set()
     final_hashtags = []
@@ -166,24 +170,18 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=5):
     final_hashtags.append("#shorts")
     hashtag_line = " ".join(final_hashtags)
 
-    # 3. Search & cluster-friendly description (first line carries the primary topic signal)
+    # 3. Clean, searchable description with comment/engagement prompt
     clip_desc = (clip.get("description") or raw_title).strip()
-    comment_prompt = (clip.get("comment_prompt") or "What do you think?").strip()
-    hook_line = (clip.get("hook_line") or "").strip()
+    comment_prompt = (clip.get("comment_prompt") or "Agree or disagree?").strip()
 
-    desc_parts = [
-        f"{raw_title} — {clip_desc}",
-    ]
-    if hook_line:
-        desc_parts.append(hook_line)
-    desc_parts += [
-        comment_prompt,
-        f"More daily highlights & reactions.\n{hashtag_line}",
-        f"Source: {video['url']}",
-    ]
-    full_description = "\n\n".join(desc_parts)[:4900]
+    full_description = (
+        f"{raw_title} — {clip_desc}\n\n"
+        f"{comment_prompt}\n\n"
+        f"{hashtag_line}\n\n"
+        f"Source: {video['url']}"
+    )[:4900]
 
-    # 4. Tight SEO tags (ensures creator/niche keywords stay prioritized)
+    # 4. Tight SEO tags (creator/niche first)
     raw_tags = list(clip.get("tags") or [])
     if req_hashtag:
         creator_kw = req_hashtag.lstrip("#")
@@ -191,7 +189,6 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=5):
             raw_tags.insert(0, creator_kw)
     safe_tags = sanitize_tags(raw_tags)
 
-    # 5. Category ID
     cat_key = str(clip.get("category", "entertainment")).strip().lower()
     category_id = CATEGORY_MAP.get(cat_key, "24")
 
@@ -420,7 +417,7 @@ METADATA RULES:
 - "hook_line": A 3-6 word teaser phrase.
 - "description": 1-2 punchy sentences teasing the moment.
 - "comment_prompt": One short question that makes viewers want to comment.
-- "hashtags": 4-5 targeted hashtags (lowercase, include #shorts).
+- "hashtags": 3-4 targeted hashtags (lowercase, include #shorts).
 - "tags": 8-12 SEO keyword tags (no # symbol, 1-3 words each).
 - "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
 
@@ -537,16 +534,34 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in clean safe-zone captions
-def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
+# 5. Render 9:16 1080p Short with 3.5s visual pattern-interrupts, 3s hook banner & safe-zone captions
+def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
-    vf = (
-        "crop=ih*9/16:ih,"
-        "scale=1080:1920:flags=lanczos,"
-        "eq=contrast=1.08:saturation=1.15,"
-        "unsharp=5:5:0.8:5:5:0.0"
-    )
 
+    # Pattern interrupt every 3.5 seconds (alternates 1.0x and 1.08x zoom)
+    # Prevents static frames longer than ~4s that trigger swipes
+    vf_filters = [
+        "crop=ih*9/16:ih",
+        "scale=1080:1920:flags=lanczos",
+        "crop=w='if(lt(mod(t,7),3.5),iw,iw*0.92)':h='if(lt(mod(t,7),3.5),ih,ih*0.92)':"
+        "x='(iw-ow)/2':y='(ih-oh)/2'",
+        "scale=1080:1920:flags=lanczos",
+        "eq=contrast=1.08:saturation=1.15",
+        "unsharp=5:5:0.8:5:5:0.0",
+    ]
+
+    # 3-second opening hook banner (stops the first-2s swipe-away cliff on muted feeds)
+    if hook_text:
+        clean_hook = str(hook_text).upper().strip()
+        clean_hook = re.sub(r"[^A-Z0-9\s!?.,-]", "", clean_hook)[:32]
+        if clean_hook:
+            vf_filters.append(
+                f"drawtext=font='DejaVu Sans':text='{clean_hook}':"
+                f"fontcolor=white:fontsize=52:box=1:boxcolor=black@0.75:boxborderw=18:"
+                f"x=(w-text_w)/2:y=220:enable='between(t,0,3.0)'"
+            )
+
+    # High-contrast burned-in captions in the Shorts safe zone
     if srt_file and os.path.exists(srt_file):
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
@@ -555,10 +570,13 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
             "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
             "Alignment=2,MarginV=140"
         )
-        vf += f",subtitles='{safe_srt}':force_style='{style}'"
+        vf_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
 
-    fade_start = max(0.0, duration - 0.4)
-    af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.4"
+    vf = ",".join(vf_filters)
+
+    # Normalized loud audio (-14 LUFS) with tight 0.15s fade for clean looping
+    fade_start = max(0.0, duration - 0.15)
+    af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
 
     subprocess.run([
         "ffmpeg", "-y",
@@ -646,7 +664,8 @@ def main():
                 clip["start"],
                 clip["end"],
                 out_name,
-                srt_file=srt_name if has_subs else None
+                srt_file=srt_name if has_subs else None,
+                hook_text=clip.get("hook_line"),
             )
 
             if os.path.exists(srt_name):
@@ -656,7 +675,7 @@ def main():
                 clip=clip,
                 video=video,
                 req_hashtag=req_hashtag,
-                max_hashtags=5,
+                max_hashtags=3,
             )
 
             try:
