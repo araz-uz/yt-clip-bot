@@ -135,7 +135,6 @@ def sanitize_tags(tags):
 
 # Build 2026 algorithm-aligned metadata: keyword-first title + 3 focused hashtags
 def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
-    # 1. Title is a primary ranking & search signal in 2026 — keep keywords front-loaded
     raw_title = (clip.get("title") or f"{video['title']}").strip()
     raw_title = re.sub(r'["\'#]', "", raw_title)
     raw_title = re.sub(r"\s+", " ", raw_title).strip()
@@ -148,7 +147,6 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
     else:
         clean_title = raw_title[:100].rstrip()
 
-    # 2. Focused hashtag set (3 relevant hashtags is the clean 2026 range)
     raw_hashtags = [str(h).strip() for h in (clip.get("hashtags") or []) if str(h).strip()]
     seen_tags = set()
     final_hashtags = []
@@ -170,7 +168,6 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
     final_hashtags.append("#shorts")
     hashtag_line = " ".join(final_hashtags)
 
-    # 3. Clean, searchable description with comment/engagement prompt
     clip_desc = (clip.get("description") or raw_title).strip()
     comment_prompt = (clip.get("comment_prompt") or "Agree or disagree?").strip()
 
@@ -181,7 +178,6 @@ def build_algorithm_metadata(clip, video, req_hashtag=None, max_hashtags=3):
         f"Source: {video['url']}"
     )[:4900]
 
-    # 4. Tight SEO tags (creator/niche first)
     raw_tags = list(clip.get("tags") or [])
     if req_hashtag:
         creator_kw = req_hashtag.lstrip("#")
@@ -245,6 +241,50 @@ def upload_to_youtube(
     print(f"Uploaded to YouTube ({privacy}, cat {category_id}): https://youtube.com/shorts/{video_id}")
     print(f"  Title: {clean_title}")
     return video_id
+
+# Extract the peak-contrast frame around the hook and upload it as the official Short thumbnail
+def set_custom_short_thumbnail(youtube, video_id, video_path, thumb_path="thumb.jpg"):
+    try:
+        subprocess.run([
+            "ffmpeg", "-y",
+            "-ss", "2.0",
+            "-i", video_path,
+            "-frames:v", "1",
+            "-q:v", "2",
+            thumb_path
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        if os.path.exists(thumb_path):
+            media = MediaFileUpload(thumb_path, mimetype="image/jpeg", resumable=False)
+            youtube.thumbnails().set(videoId=video_id, media_body=media).execute()
+            print(f"Custom Short thumbnail set for {video_id}.")
+    except Exception as e:
+        print(f"Thumbnail upload skipped for {video_id}: {e}")
+    finally:
+        if os.path.exists(thumb_path):
+            os.remove(thumb_path)
+
+# Immediately seed the comment section with a polarizing question to trigger early replies
+def post_seed_comment(youtube, video_id, comment_text):
+    if not comment_text:
+        return
+    try:
+        youtube.commentThreads().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": video_id,
+                    "topLevelComment": {
+                        "snippet": {
+                            "textOriginal": comment_text[:400]
+                        }
+                    }
+                }
+            }
+        ).execute()
+        print(f"Seed comment posted on {video_id}.")
+    except Exception as e:
+        print(f"Seed comment skipped (requires youtube.force-ssl OAuth scope): {e}")
 
 # 2. Get the latest unclipped LONG video URL from a channel's /videos tab
 def get_latest_video(channel_id, skip_ids=None):
@@ -388,7 +428,7 @@ def snap_clip_to_audio_and_words(input_file, segments, start, end, max_duration=
 
     return round(max(0.0, snapped_start), 2), round(snapped_end, 2)
 
-# 4. Ask Gemini to pick genuinely exciting, high-retention 30-50s moments
+# 4. Ask Gemini to pick genuinely exciting, high-retention 22-38s moments
 def pick_clips(input_file, segments, source_title="", max_duration=None, extra_prompt=""):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     transcript_text = "\n".join(
@@ -408,7 +448,7 @@ ANTI-BORING & HOOK RULES (STRICT):
 - NEVER start a clip mid-sentence or on filler words like: "so", "well", "um", "uh", "yeah", "it, you know", "and honestly", "welcome to", "this is a", "do we put", or "no".
 - Every clip MUST open directly on a strong, complete, punchy hook sentence or big reaction in the first 2 seconds.
 - Pick moments with BIG REACTIONS, shocking facts, mind-blowing reveals, or funny creator energy.
-- Every clip MUST be between 30 and 50 seconds long.
+- Every clip MUST be between 22 and 38 seconds long — cut dead air and end right on the punchline so viewers replay it immediately.
 - End at the END of a complete statement — NEVER cut off mid-sentence or right after a question.
 - Keep the tone positive and engaging.
 
@@ -425,7 +465,7 @@ Return ONLY valid JSON as a list of 3 objects. No markdown, no extra text.
 Example:
 [{{
   "start": 142.5,
-  "end": 184.0,
+  "end": 172.0,
   "title": "He couldn't believe what happened next",
   "hook_line": "Wait until the end",
   "description": "Watch the wildest moment from this video.",
@@ -467,10 +507,10 @@ Transcript:
                 input_file, segments, raw_start, raw_end, max_duration=max_duration
             )
             duration = end - start
-            if duration < 20:
+            if duration < 18:
                 continue
-            if duration > 59:
-                end = start + 58.0
+            if duration > 45:
+                end = start + 44.0
             clip["start"] = round(start, 2)
             clip["end"] = round(end, 2)
             valid_clips.append(clip)
@@ -538,8 +578,6 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
 
-    # Pattern interrupt every 3.5 seconds (alternates 1.0x and 1.08x zoom)
-    # Prevents static frames longer than ~4s that trigger swipes
     vf_filters = [
         "crop=ih*9/16:ih",
         "scale=1080:1920:flags=lanczos",
@@ -550,7 +588,6 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         "unsharp=5:5:0.8:5:5:0.0",
     ]
 
-    # 3-second opening hook banner (stops the first-2s swipe-away cliff on muted feeds)
     if hook_text:
         clean_hook = str(hook_text).upper().strip()
         clean_hook = re.sub(r"[^A-Z0-9\s!?.,-]", "", clean_hook)[:32]
@@ -561,7 +598,6 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
                 f"x=(w-text_w)/2:y=220:enable='between(t,0,3.0)'"
             )
 
-    # High-contrast burned-in captions in the Shorts safe zone
     if srt_file and os.path.exists(srt_file):
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
@@ -574,7 +610,6 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
 
     vf = ",".join(vf_filters)
 
-    # Normalized loud audio (-14 LUFS) with tight 0.15s fade for clean looping
     fade_start = max(0.0, duration - 0.15)
     af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
 
@@ -688,6 +723,9 @@ def main():
                     category_id=meta["category_id"],
                     privacy="public",
                 )
+                set_custom_short_thumbnail(youtube, video_id, out_name)
+                post_seed_comment(youtube, video_id, clip.get("comment_prompt"))
+
                 short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){video_id}"
                 send_telegram_alert(
                     f"New Short uploaded!\n"
