@@ -31,6 +31,7 @@ MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
 
 # Per-channel rules keyed by exact UC... channel ID
+# Replace "YOURRAGE_CHANNEL_ID" with YourRAGE's exact UC... ID from channels.txt
 CHANNEL_CONFIG = {
     "YOURRAGE_CHANNEL_ID": {
         "required_hashtag": "#YourRAGE",
@@ -42,7 +43,7 @@ CHANNEL_CONFIG = {
             "- NEVER pick clips that portray the creator in a negative light or create hate-farming drama."
         ),
     },
-    # Add Source 2, 3, 4, 5 here in the exact same format:
+    # Add Source 2, 3, 4, 5 here in the exact same format when ready:
     # "UCxxxxxxxxxxxxxxxxxxxxxx": {
     #     "required_hashtag": "#Example",
     #     "brand_fixes": {},
@@ -329,16 +330,17 @@ def pick_clips(input_file, segments, source_title="", max_duration=None, extra_p
     extra_block = f"\n{extra_prompt.strip()}" if extra_prompt else ""
 
     prompt = f"""
-You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips and abrupt cuts.
+You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips, filler openings, and abrupt cuts.
 Source video title: "{source_title}"
 
-Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR IMPRESSIVE moments.
+Analyze this timestamped transcript and pick the TOP 3 MOST EXCITING, SHOCKING, OR FUNNY moments.
 
-ANTI-BORING & PACING RULES (STRICT):
+ANTI-BORING & HOOK RULES (STRICT):
 - DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).{extra_block}
+- NEVER start a clip mid-sentence or on filler words like: "so", "well", "um", "uh", "yeah", "it, you know", "and honestly", "welcome to", "this is a", "do we put", or "no".
+- Every clip MUST open directly on a strong, complete, punchy hook sentence or big reaction in the first 2 seconds.
 - Pick moments with BIG REACTIONS, shocking facts, mind-blowing reveals, or funny creator energy.
 - Every clip MUST be between 30 and 50 seconds long.
-- Start on a complete, punchy hook sentence.
 - End at the END of a complete statement — NEVER cut off mid-sentence or right after a question.
 - Keep the tone positive and engaging.
 
@@ -464,7 +466,7 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, brand_fixes=Non
         f.write("\n".join(lines))
     return idx > 1
 
-# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in clean bottom-third captions
+# 5. Cut, crop to 9:16 vertical 1080p, punch up colors, and burn in clean safe-zone captions
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     duration = max(1.0, float(end) - float(start))
     vf = (
@@ -477,10 +479,10 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None):
     if srt_file and os.path.exists(srt_file):
         safe_srt = srt_file.replace("\\", "/").replace(":", "\\:")
         style = (
-            "FontName=DejaVu Sans,FontSize=13,Bold=1,"
+            "FontName=DejaVu Sans,FontSize=15,Bold=1,"
             "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
             "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
-            "Alignment=2,MarginV=40"
+            "Alignment=2,MarginV=140"
         )
         vf += f",subtitles='{safe_srt}':force_style='{style}'"
 
