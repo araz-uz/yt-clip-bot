@@ -1,0 +1,83 @@
+{
+  "videos": {
+    "8JMrfSFQdpo": {
+      "status": "completed",
+      "clips": {}
+    },
+    "uu5aORByttg": {
+      "status": "completed",
+      "clips": {}
+    },
+    "0Cdqs2Q1Vis": {
+      "status": "completed",
+      "clips": {}
+    },
+    "Erf_TtqKmu0": {
+      "status": "completed",
+      "clips": {}
+    },
+    "AQs6-f5qAVM": {
+      "status": "in_progress",
+      "clips": {},
+      "candidates": [
+        {
+          "title": "Why PrettyBoyFredo's PR Got Completely Cooked",
+          "hook_line": "His PR got completely cooked.",
+          "description": "How community drama and toxic exposure completely ruined the career of a YouTube legend.",
+          "comment_prompt": "Did you watch PrettyBoyFredo back in the day?",
+          "hashtags": [
+            "#shorts",
+            "#youtubedrama",
+            "#prettyboyfredo",
+            "#contentcreators"
+          ],
+          "tags": [
+            "PrettyBoyFredo",
+            "YouTube history",
+            "content creators",
+            "streamers",
+            "internet drama",
+            "falloff",
+            "YouTube era",
+            "vlog era",
+            "DDG",
+            "influencers"
+          ],
+          "category": "entertainment",
+          "start": 674.46,
+          "end": 717.95,
+          "score": 92
+        },
+        {
+          "title": "How Jesser Beat Everyone With 51 Million Subs",
+          "hook_line": "This guy has 51 million!",
+          "description": "How Jesser quietly grinded for years and outpaced everyone in the YouTube game.",
+          "comment_prompt": "Are you subscribed to Jesser?",
+          "hashtags": [
+            "#shorts",
+            "#jesser",
+            "#youtubegrowth",
+            "#basketball"
+          ],
+          "tags": [
+            "Jesser",
+            "51 million subs",
+            "YouTube grind",
+            "content creators",
+            "basketball creator",
+            "success story",
+            "digital longevity",
+            "streaming",
+            "youtubers",
+            "grind"
+          ],
+          "category": "entertainment",
+          "start": 420.43,
+          "end": 465.43,
+          "score": 88
+        }
+      ]
+    }
+  },
+  "used_slots": []
+}
