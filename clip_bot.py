@@ -581,7 +581,7 @@ def pick_clips(input_file, segments, source_title="", max_duration=None, extra_p
 You are a ruthless, top 1% viral YouTube Shorts editor. You HATE boring clips, filler openings, and abrupt cuts.
 Source video title: "{source_title}"
 
-Analyze this timestamped transcript chunk ({chunk_idx}/{len(chunks)}) and pick UP TO 3 DISTINCT candidate moments, scored honestly from 0 to 100.
+Analyze this timestamped transcript chunk ({chunk_idx}/{len(chunks)}) and pick 5 TO 6 DISTINCT candidate moments, scored honestly from 0 to 100.
 
 ANTI-BORING & HOOK RULES (STRICT):
 - DO NOT pick the beginning intro (skip 0.0s to 15.0s unless someone drops a crazy hook immediately).{extra_block}
