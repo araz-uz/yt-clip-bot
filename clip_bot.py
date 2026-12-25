@@ -1,7 +1,11 @@
 import os
 import re
+import sys
+import io
 import json
 import time
+import uuid
+import argparse
 import subprocess
 import urllib.request
 import urllib.parse
@@ -10,7 +14,7 @@ import whisper
 from google import genai
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
-from googleapiclient.http import MediaFileUpload
+from googleapiclient.http import MediaFileUpload, MediaIoBaseDownload
 from googleapiclient.errors import HttpError
 
 # YouTube Data API v3 category IDs
@@ -31,6 +35,7 @@ CATEGORY_MAP = {
 
 MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
+MAX_CANDIDATES_POOL = 6      # Pool up to 6 candidates, stop once 3 pass Gemini Auto-QC
 MIN_CLIP_SCORE = 65          # Strong clips pass while weak ones are skipped
 MIN_CLIP_DURATION = 22.0     # Matches Gemini prompt exactly
 MAX_CLIP_DURATION = 45.0     # Wider ceiling so silence snapping doesn't drop great moments
@@ -38,6 +43,8 @@ TASHKENT_OFFSET_HOURS = 5    # UTC+5
 PUBLISH_SLOTS_LOCAL = (11, 16, 21)
 STATE_FILE = "state.json"
 LEGACY_PROCESSED_FILE = "processed.txt"
+DRIVE_STAGING_FOLDER_NAME = "ClipBot_Staging"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 # Per-channel rules keyed by exact UC... channel ID
 CHANNEL_CONFIG = {
@@ -62,33 +69,137 @@ CHANNEL_CONFIG = {
 
 
 # ---------------------------------------------------------------------------
-# Notifications & Persistent State (prevents duplicate uploads & slot clashes)
+# Notifications & Persistent State
 # ---------------------------------------------------------------------------
-def send_telegram_alert(text):
+def _telegram_api_json(method, payload):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not token:
+        print("TELEGRAM_BOT_TOKEN not set; skipping Telegram call.")
+        return None
+    url = f"https://api.telegram.org/bot{token}/{method}"
+    data = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=data,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+    except Exception as e:
+        print(f"Telegram API error ({method}): {e}")
+        return None
+
+
+def send_telegram_alert(text, reply_markup=None):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     chat_id = os.environ.get("TELEGRAM_CHAT_ID")
     if not token or not chat_id:
         print("Telegram secrets not set; skipping notification.")
-        return
-
-    url = f"https://api.telegram.org/bot{token}/sendMessage"
-    payload = urllib.parse.urlencode({
+        return None
+    payload = {
         "chat_id": chat_id,
         "text": text,
-        "disable_web_page_preview": "false",
-    }).encode("utf-8")
+        "disable_web_page_preview": False,
+    }
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    res = _telegram_api_json("sendMessage", payload)
+    if res and res.get("ok"):
+        print("Telegram notification sent.")
+    return res
 
+
+def send_telegram_video_review(clip_key, video_path, caption):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN")
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID")
+    if not token or not chat_id:
+        print("Telegram secrets not set; skipping video review send.")
+        return False
+
+    send_path = video_path
+    temp_preview = None
     try:
-        req = urllib.request.Request(url, data=payload, method="POST")
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            if resp.status == 200:
-                print("Telegram notification sent.")
+        size_mb = os.path.getsize(video_path) / (1024 * 1024)
+        if size_mb > 45:
+            temp_preview = f"{video_path}.preview.mp4"
+            print(f"Preview is {size_mb:.1f} MB (>45 MB); compressing preview for Telegram...")
+            subprocess.run([
+                "ffmpeg", "-y", "-i", video_path,
+                "-c:v", "libx264", "-preset", "fast", "-crf", "26",
+                "-pix_fmt", "yuv420p", "-movflags", "+faststart",
+                "-c:a", "aac", "-b:a", "128k",
+                temp_preview
+            ], check=True, timeout=300, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            send_path = temp_preview
+
+        reply_markup = {
+            "inline_keyboard": [
+                [
+                    {"text": "✅ Approve", "callback_data": f"approve:{clip_key}"},
+                    {"text": "❌ Decline", "callback_data": f"decline:{clip_key}"},
+                ],
+                [
+                    {"text": "✏️ Edit Video", "callback_data": f"edit:{clip_key}"},
+                ],
+            ]
+        }
+
+        boundary = uuid.uuid4().hex
+        fields = {
+            "chat_id": str(chat_id),
+            "caption": caption[:1020],
+            "supports_streaming": "true",
+            "reply_markup": json.dumps(reply_markup),
+        }
+
+        body = bytearray()
+        for k, v in fields.items():
+            body.extend(f"--{boundary}\r\n".encode("utf-8"))
+            body.extend(f'Content-Disposition: form-data; name="{k}"\r\n\r\n'.encode("utf-8"))
+            body.extend(f"{v}\r\n".encode("utf-8"))
+
+        filename = os.path.basename(send_path)
+        body.extend(f"--{boundary}\r\n".encode("utf-8"))
+        body.extend(
+            f'Content-Disposition: form-data; name="video"; filename="{filename}"\r\n'
+            f"Content-Type: video/mp4\r\n\r\n".encode("utf-8")
+        )
+        with open(send_path, "rb") as f:
+            body.extend(f.read())
+        body.extend(f"\r\n--{boundary}--\r\n".encode("utf-8"))
+
+        url = f"https://api.telegram.org/bot{token}/sendVideo"
+        req = urllib.request.Request(
+            url,
+            data=bytes(body),
+            headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+            method="POST",
+        )
+        with urllib.request.urlopen(req, timeout=180) as resp:
+            res = json.loads(resp.read().decode("utf-8"))
+            if res.get("ok"):
+                print(f"Sent clip {clip_key} to Telegram for review.")
+                return True
+            print(f"Telegram sendVideo failed: {res}")
+            return False
     except Exception as e:
-        print(f"Telegram notification failed: {e}")
+        print(f"Error sending video to Telegram: {e}")
+        return False
+    finally:
+        if temp_preview and os.path.exists(temp_preview):
+            os.remove(temp_preview)
 
 
 def load_state():
-    state = {"videos": {}, "used_slots": []}
+    state = {
+        "videos": {},
+        "used_slots": [],
+        "last_update_id": 0,
+        "awaiting_edit_clip": None,
+        "drive_folder_id": None,
+    }
     if os.path.exists(STATE_FILE):
         try:
             with open(STATE_FILE, "r", encoding="utf-8") as f:
@@ -96,6 +207,9 @@ def load_state():
                 if isinstance(loaded, dict):
                     state["videos"] = loaded.get("videos", {}) if isinstance(loaded.get("videos"), dict) else {}
                     state["used_slots"] = loaded.get("used_slots", []) if isinstance(loaded.get("used_slots"), list) else []
+                    state["last_update_id"] = int(loaded.get("last_update_id", 0) or 0)
+                    state["awaiting_edit_clip"] = loaded.get("awaiting_edit_clip")
+                    state["drive_folder_id"] = loaded.get("drive_folder_id")
         except Exception as e:
             print(f"Warning: could not parse {STATE_FILE} ({e}); starting fresh.")
 
@@ -161,10 +275,18 @@ def format_tashkent_time(utc_str):
     return dt.strftime("%Y-%m-%d %H:%M Tashkent")
 
 
+def find_clip_in_state(state, clip_key):
+    for vid_id, vid_state in state.get("videos", {}).items():
+        clips = vid_state.get("clips", {})
+        if clip_key in clips:
+            return vid_id, vid_state, clips[clip_key]
+    return None, None, None
+
+
 # ---------------------------------------------------------------------------
-# YouTube API Client, Metadata & Publishing
+# Google OAuth Clients (YouTube + Restricted drive.file Staging)
 # ---------------------------------------------------------------------------
-def get_youtube_client():
+def _get_google_creds(include_drive=False):
     client_id = os.environ.get("YT_CLIENT_ID")
     client_secret = os.environ.get("YT_CLIENT_SECRET")
     refresh_token = os.environ.get("YT_REFRESH_TOKEN")
@@ -172,20 +294,96 @@ def get_youtube_client():
     if not all([client_id, client_secret, refresh_token]):
         raise RuntimeError("Missing YT_CLIENT_ID, YT_CLIENT_SECRET, or YT_REFRESH_TOKEN")
 
-    creds = Credentials(
+    scopes = [
+        "https://www.googleapis.com/auth/youtube.upload",
+        "https://www.googleapis.com/auth/youtube.force-ssl",
+    ]
+    if include_drive:
+        # Non-sensitive per-file scope: ONLY accesses files created by this app.
+        scopes.append("https://www.googleapis.com/auth/drive.file")
+
+    return Credentials(
         token=None,
         refresh_token=refresh_token,
         token_uri="https://oauth2.googleapis.com/token",
         client_id=client_id,
         client_secret=client_secret,
-        scopes=[
-            "https://www.googleapis.com/auth/youtube.upload",
-            "https://www.googleapis.com/auth/youtube.force-ssl",
-        ],
+        scopes=scopes,
     )
-    return build("youtube", "v3", credentials=creds)
 
 
+def get_youtube_client():
+    return build("youtube", "v3", credentials=_get_google_creds(include_drive=False))
+
+
+def get_drive_client():
+    return build("drive", "v3", credentials=_get_google_creds(include_drive=True))
+
+
+def get_or_create_drive_folder(drive, state):
+    folder_id = state.get("drive_folder_id")
+    if folder_id:
+        try:
+            meta = drive.files().get(fileId=folder_id, fields="id, trashed").execute()
+            if not meta.get("trashed"):
+                return folder_id
+        except Exception:
+            pass
+
+    query = (
+        f"name = '{DRIVE_STAGING_FOLDER_NAME}' and "
+        "mimeType = 'application/vnd.google-apps.folder' and trashed = false"
+    )
+    resp = drive.files().list(q=query, fields="files(id, name)", pageSize=5).execute()
+    files = resp.get("files", [])
+    if files:
+        folder_id = files[0]["id"]
+    else:
+        meta = {
+            "name": DRIVE_STAGING_FOLDER_NAME,
+            "mimeType": "application/vnd.google-apps.folder",
+        }
+        created = drive.files().create(body=meta, fields="id").execute()
+        folder_id = created["id"]
+
+    state["drive_folder_id"] = folder_id
+    save_state(state)
+    return folder_id
+
+
+def upload_to_drive(drive, state, local_path, file_name):
+    folder_id = get_or_create_drive_folder(drive, state)
+    media = MediaFileUpload(local_path, mimetype="video/mp4", resumable=True)
+    meta = {"name": file_name, "parents": [folder_id]}
+    created = drive.files().create(body=meta, media_body=media, fields="id").execute()
+    print(f"Staged in Google Drive ({DRIVE_STAGING_FOLDER_NAME}): {file_name} (id={created['id']})")
+    return created["id"]
+
+
+def download_from_drive(drive, file_id, local_path):
+    request = drive.files().get_media(fileId=file_id)
+    with open(local_path, "wb") as fh:
+        downloader = MediaIoBaseDownload(fh, request)
+        done = False
+        while not done:
+            _, done = downloader.next_chunk()
+    print(f"Downloaded staging file {file_id} -> {local_path}")
+    return local_path
+
+
+def delete_from_drive(drive, file_id):
+    if not file_id or not drive:
+        return
+    try:
+        drive.files().delete(fileId=file_id).execute()
+        print(f"Deleted staging file from Google Drive: {file_id}")
+    except Exception as e:
+        print(f"Drive cleanup skipped for {file_id}: {e}")
+
+
+# ---------------------------------------------------------------------------
+# YouTube Metadata & Publishing
+# ---------------------------------------------------------------------------
 def sanitize_tags(tags):
     if not tags:
         return ["shorts", "viral"]
@@ -396,7 +594,7 @@ def upload_native_captions(youtube, video_id, srt_path, language="en"):
 
 
 # ---------------------------------------------------------------------------
-# Fetch & Download Source Videos
+# Fetch & Download Source Videos (and Fast Segment Downloads for Edits)
 # ---------------------------------------------------------------------------
 def get_latest_video(channel_id, skip_ids=None):
     skip_ids = skip_ids or set()
@@ -437,9 +635,16 @@ def get_latest_video(channel_id, skip_ids=None):
     return None
 
 
-def download_video(url, out_path="input.mp4"):
+def download_video(url, out_path="input.mp4", section_start=None, section_end=None):
     if os.path.exists(out_path):
         os.remove(out_path)
+
+    section_args = []
+    if section_start is not None and section_end is not None:
+        section_args = [
+            "--download-sections", f"*{float(section_start):.2f}-{float(section_end):.2f}",
+            "--force-keyframes-at-cuts",
+        ]
 
     attempts = []
     if os.path.exists("cookies.txt") and os.path.getsize("cookies.txt") > 50:
@@ -448,6 +653,7 @@ def download_video(url, out_path="input.mp4"):
             "--cookies", "cookies.txt",
             "--js-runtimes", "deno",
             "--remote-components", "ejs:github",
+            *section_args,
             "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
             "--merge-output-format", "mp4",
             "-o", out_path,
@@ -457,6 +663,7 @@ def download_video(url, out_path="input.mp4"):
     attempts.append([
         "yt-dlp",
         "--extractor-args", "youtube:player_client=tv,android,web",
+        *section_args,
         "-f", "bestvideo[height=1080]+bestaudio/bestvideo[height>=1080]+bestaudio/bestvideo+bestaudio/best",
         "--merge-output-format", "mp4",
         "-o", out_path,
@@ -466,6 +673,7 @@ def download_video(url, out_path="input.mp4"):
     attempts.append([
         "yt-dlp",
         "--extractor-args", "youtube:player_client=android,ios,web",
+        *section_args,
         "-f", "best[ext=mp4]/best",
         "-o", out_path,
         url,
@@ -489,7 +697,6 @@ def download_video(url, out_path="input.mp4"):
 # Audio-Aware Boundaries, Motion Gate & Chunked AI Clip Selection
 # ---------------------------------------------------------------------------
 def has_enough_motion(input_file, start, end, num_samples=8, min_diff=2.0):
-    """Returns False if the clip is mostly a static/frozen image."""
     try:
         import cv2
         import numpy as np
@@ -602,6 +809,23 @@ def chunk_transcript_lines(lines, max_chars=24000, overlap_lines=10):
     return chunks
 
 
+def _extract_json_object(raw_text):
+    raw = (
+        raw_text.strip()
+        .removeprefix("```json")
+        .removeprefix("```")
+        .removesuffix("```")
+        .strip()
+    )
+    try:
+        return json.loads(raw)
+    except json.JSONDecodeError:
+        match = re.search(r"\{.*\}", raw, re.DOTALL)
+        if match:
+            return json.loads(match.group(0))
+        raise
+
+
 def pick_clips(input_file, segments, source_title="", max_duration=None, extra_prompt=""):
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     lines = [
@@ -663,7 +887,7 @@ Transcript:
 {chunk_text}
 """
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model=GEMINI_MODEL,
             contents=prompt,
         )
         raw = (
@@ -743,14 +967,14 @@ Transcript:
             print(f"Skipping overlapping clip: {cand.get('title', '')}")
             continue
         selected.append(cand)
-        if len(selected) >= CLIPS_PER_CHANNEL:
+        if len(selected) >= MAX_CANDIDATES_POOL:
             break
 
     return selected
 
 
 # ---------------------------------------------------------------------------
-# Adaptive Pause-Aware Subtitles & Smart Auto-Framing FFmpeg Rendering
+# Subtitles, Recipes & Smart Auto-Framing FFmpeg Rendering
 # ---------------------------------------------------------------------------
 def escape_ffmpeg_text(text, max_chars=30):
     cleaned = re.sub(r"[^A-Z0-9\s!?.\-]", "", str(text).upper()).strip()
@@ -786,7 +1010,7 @@ def format_srt_time(seconds):
     return f"{hrs:02d}:{mins:02d}:{secs:02d},{millis:03d}"
 
 
-def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.35, brand_fixes=None):
+def build_srt_entries(segments, start, end, max_words=3, pause_split=0.35, brand_fixes=None):
     clip_start = float(start)
     clip_end = float(end)
     all_words = []
@@ -807,7 +1031,7 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.3
             })
 
     if not all_words:
-        return False
+        return []
 
     chunks = []
     current = []
@@ -822,32 +1046,46 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.3
             current = []
 
     fixes = brand_fixes or {}
-    lines = []
-    idx = 1
+    entries = []
     for chunk in chunks:
         chunk_text = " ".join(w["text"] for w in chunk)
         for pattern, replacement in fixes.items():
             chunk_text = re.sub(pattern, replacement, chunk_text, flags=re.IGNORECASE)
-        c_start = chunk[0]["start"]
-        c_end = chunk[-1]["end"]
+        c_start = round(chunk[0]["start"], 3)
+        c_end = round(chunk[-1]["end"], 3)
         if c_end > c_start:
+            entries.append({
+                "start": c_start,
+                "end": c_end,
+                "text": chunk_text.upper(),
+            })
+    return entries
+
+
+def write_srt_from_entries(entries, srt_path):
+    if not entries:
+        return False
+    lines = []
+    idx = 1
+    for e in entries:
+        c_start = float(e.get("start", 0))
+        c_end = float(e.get("end", 0))
+        txt = str(e.get("text", "")).strip().upper()
+        if c_end > c_start and txt:
             lines.append(
                 f"{idx}\n"
                 f"{format_srt_time(c_start)} --> {format_srt_time(c_end)}\n"
-                f"{chunk_text.upper()}\n"
+                f"{txt}\n"
             )
             idx += 1
-
+    if idx == 1:
+        return False
     with open(srt_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
-    return idx > 1
+    return True
 
 
 def detect_smart_layout(input_file, start, duration, num_samples=10):
-    """
-    Returns ("crop", crop_x_str) ONLY when a single steady face stays in place.
-    Returns ("blur_fit", None) when multiple faces appear or face position shifts significantly.
-    """
     try:
         import cv2
         import numpy as np
@@ -897,31 +1135,48 @@ def detect_smart_layout(input_file, start, duration, num_samples=10):
         cap.release()
 
         if wide_multi_frames >= 2:
-            print(f"Smart layout: multiple spread faces ({wide_multi_frames}/{num_samples} frames) -> blur_fit")
+            print(f"Smart layout: multiple spread faces ({wide_multi_frames}/{num_samples}) -> blur_fit")
             return "blur_fit", None
-
         if len(face_centers) < 3:
             print(f"Smart layout: low face detections ({len(face_centers)}/{num_samples}) -> blur_fit")
             return "blur_fit", None
 
         spread = max(face_centers) - min(face_centers)
         if spread > (crop_w * 0.65):
-            print(f"Smart layout: scene/face shifted across frame (spread={spread:.0f}px) -> blur_fit")
+            print(f"Smart layout: face shifted (spread={spread:.0f}px) -> blur_fit")
             return "blur_fit", None
 
         median_x = float(np.median(face_centers))
         crop_x = int(max(0, min(width - crop_w, median_x - crop_w / 2.0)))
-        print(f"Smart layout: steady single face -> crop x={crop_x} (median={median_x:.0f}px on {width:.0f}px)")
+        print(f"Smart layout: steady single face -> crop x={crop_x}")
         return "crop", str(crop_x)
-
     except Exception as e:
         print(f"Smart layout skipped ({e}); falling back to blur_fit.")
         return "blur_fit", None
 
 
-def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
+def cut_vertical_clip(
+    input_file,
+    start,
+    end,
+    out_file,
+    srt_file=None,
+    hook_text=None,
+    layout_mode=None,
+    margin_v=None,
+    font_size=16,
+    hook_y=None,
+    is_precut=False,
+):
     duration = max(1.0, float(end) - float(start))
-    layout_mode, crop_x_expr = detect_smart_layout(input_file, start, duration)
+    seek_start = 0.0 if is_precut else float(start)
+
+    if layout_mode not in ("blur_fit", "crop"):
+        layout_mode, crop_x_expr = detect_smart_layout(input_file, seek_start, duration)
+    else:
+        _, crop_x_expr = detect_smart_layout(input_file, seek_start, duration)
+        if layout_mode == "crop" and not crop_x_expr:
+            crop_x_expr = "(iw-ow)/2"
 
     overlay_filters = [
         f"drawbox=x=0:y=0:w='iw*(t/{duration:.2f})':h=8:color=yellow@0.9:t=fill",
@@ -930,23 +1185,24 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
     if hook_text:
         clean_hook = escape_ffmpeg_text(hook_text, max_chars=30)
         if clean_hook:
-            hook_y = 380 if layout_mode == "blur_fit" else 220
+            y_pos = int(hook_y) if hook_y is not None else (380 if layout_mode == "blur_fit" else 220)
             overlay_filters.append(
                 f"drawtext=font='DejaVu Sans':text='{clean_hook}':"
                 f"fontcolor=white:fontsize=50:box=1:boxcolor=black@0.75:boxborderw=18:"
-                f"x=(w-text_w)/2:y={hook_y}:enable='between(t,0,3.0)'"
+                f"x=(w-text_w)/2:y={y_pos}:enable='between(t,0,3.0)'"
             )
 
     if srt_file and os.path.exists(srt_file):
         safe_srt = escape_ffmpeg_path(srt_file)
-        # In libass's default 288px virtual PlayResY space, Alignment=2 anchors
-        # to bottom-center. MarginV=55 (blur_fit) keeps text in the bottom blurred bar.
-        margin_v = 55 if layout_mode == "blur_fit" else 35
+        # In libass default 288px virtual PlayResY space, Alignment=2 anchors bottom-center.
+        mv = int(margin_v) if margin_v is not None else (55 if layout_mode == "blur_fit" else 35)
+        mv = max(10, min(120, mv))
+        fs = max(12, min(28, int(font_size or 16)))
         style = (
-            f"FontName=DejaVu Sans,FontSize=16,Bold=1,"
+            f"FontName=DejaVu Sans,FontSize={fs},Bold=1,"
             f"PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
             f"BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
-            f"Alignment=2,MarginV={margin_v}"
+            f"Alignment=2,MarginV={mv}"
         )
         overlay_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
 
@@ -965,7 +1221,7 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         )
         cmd = [
             "ffmpeg", "-y",
-            "-ss", str(start),
+            "-ss", str(seek_start),
             "-i", input_file,
             "-t", str(duration),
             "-filter_complex", filter_complex,
@@ -991,7 +1247,7 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         vf = ",".join(base_filters + overlay_filters)
         cmd = [
             "ffmpeg", "-y",
-            "-ss", str(start),
+            "-ss", str(seek_start),
             "-i", input_file,
             "-t", str(duration),
             "-vf", vf,
@@ -1004,10 +1260,371 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
         ]
 
     subprocess.run(cmd, check=True, timeout=600)
+    return layout_mode
+
+
+def validate_and_apply_patch(recipe, patch):
+    """Safely applies Gemini's JSON patch to a clip recipe without executing code."""
+    updated = dict(recipe)
+    if not isinstance(patch, dict):
+        return updated
+
+    if "start" in patch:
+        try:
+            updated["start"] = max(0.0, round(float(patch["start"]), 2))
+        except (TypeError, ValueError):
+            pass
+    if "end" in patch:
+        try:
+            new_end = round(float(patch["end"]), 2)
+            if new_end > updated["start"] + 5.0:
+                updated["end"] = new_end
+        except (TypeError, ValueError):
+            pass
+    if "hook_line" in patch:
+        updated["hook_line"] = None if patch["hook_line"] in (None, "", "none") else str(patch["hook_line"])[:30]
+    if "layout_mode" in patch and patch["layout_mode"] in ("blur_fit", "crop"):
+        updated["layout_mode"] = patch["layout_mode"]
+    if "margin_v" in patch:
+        try:
+            updated["margin_v"] = max(10, min(120, int(patch["margin_v"])))
+        except (TypeError, ValueError):
+            pass
+    if "font_size" in patch:
+        try:
+            updated["font_size"] = max(12, min(28, int(patch["font_size"])))
+        except (TypeError, ValueError):
+            pass
+    if "srt_entries" in patch and isinstance(patch["srt_entries"], list):
+        clean_entries = []
+        for e in patch["srt_entries"]:
+            if isinstance(e, dict) and "start" in e and "end" in e and "text" in e:
+                try:
+                    clean_entries.append({
+                        "start": float(e["start"]),
+                        "end": float(e["end"]),
+                        "text": str(e["text"]).strip().upper(),
+                    })
+                except (TypeError, ValueError):
+                    continue
+        if clean_entries:
+            updated["srt_entries"] = clean_entries
+
+    return updated
 
 
 # ---------------------------------------------------------------------------
-# Main Pipeline
+# Stage 2: Gemini Auto-QC & Natural-Language Edit Patcher
+# ---------------------------------------------------------------------------
+def review_clip_with_gemini(video_path, recipe):
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    uploaded = None
+    try:
+        print(f"Uploading {video_path} to Gemini for automated QC...")
+        uploaded = client.files.upload(file=video_path)
+        for _ in range(30):
+            info = client.files.get(name=uploaded.name)
+            state_name = getattr(getattr(info, "state", None), "name", str(getattr(info, "state", "")))
+            if state_name == "ACTIVE":
+                break
+            if state_name == "FAILED":
+                return {"action": "approve", "reason": "Gemini file processing failed; passing through.", "patch": {}}
+            time.sleep(2)
+
+        prompt = f"""
+You are a strict YouTube Shorts QC editor. Watch and listen to this rendered Short carefully.
+Current recipe JSON:
+{json.dumps(recipe, indent=2)}
+
+Evaluate:
+1. Are the yellow subtitles visible in the bottom-center safe zone (not missing, not overlapping the hook banner, not cut off)?
+2. Are there obvious Whisper subtitle typos (wrong words vs what is spoken)?
+3. Is the hook banner readable and untruncated?
+4. Does the clip have a real hook and payoff, or is it boring/frozen/cut off mid-sentence?
+
+Choose EXACTLY ONE action:
+- "approve": Looks clean and strong. Send to human Telegram review.
+- "edit": Good clip with a fixable flaw (subtitle typo, margin_v adjustment, hook_line text, layout_mode switch, or trimming dead start/end seconds). Include a "patch" object with ONLY the keys to change.
+- "decline": Boring, passive, frozen, or bad cut that cannot be fixed with a small patch.
+
+Return ONLY valid JSON (no markdown):
+{{
+  "action": "approve",
+  "reason": "short explanation",
+  "patch": {{}}
+}}
+"""
+        resp = client.models.generate_content(
+            model=GEMINI_MODEL,
+            contents=[uploaded, prompt],
+        )
+        data = _extract_json_object(resp.text)
+        action = str(data.get("action", "approve")).lower().strip()
+        if action not in ("approve", "edit", "decline"):
+            action = "approve"
+        return {
+            "action": action,
+            "reason": str(data.get("reason", "")).strip(),
+            "patch": data.get("patch") if isinstance(data.get("patch"), dict) else {},
+        }
+    except Exception as e:
+        print(f"Gemini Auto-QC skipped due to error ({e}); passing clip to Telegram review.")
+        return {"action": "approve", "reason": f"QC fallback: {e}", "patch": {}}
+    finally:
+        if uploaded:
+            try:
+                client.files.delete(name=uploaded.name)
+            except Exception:
+                pass
+
+
+def generate_edit_patch_from_feedback(recipe, user_feedback):
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = f"""
+You are a JSON video editor. A human reviewer watched a rendered YouTube Short and gave plain-English feedback.
+Translate their feedback into a JSON patch updating ONLY the relevant fields from the recipe below.
+
+Current recipe JSON:
+{json.dumps(recipe, indent=2)}
+
+User feedback:
+"{user_feedback}"
+
+Allowed patch keys:
+- "start" (float seconds in original video)
+- "end" (float seconds in original video)
+- "hook_line" (string <= 30 chars, or null to remove)
+- "layout_mode" ("blur_fit" or "crop")
+- "margin_v" (int 10-120; higher moves subtitles UP in libass 288px space)
+- "font_size" (int 12-28)
+- "srt_entries" (full list of {{"start": float, "end": float, "text": str}} with corrected text)
+
+Return ONLY a valid JSON object containing the patch keys (no markdown):
+"""
+    resp = client.models.generate_content(model=GEMINI_MODEL, contents=prompt)
+    return _extract_json_object(resp.text)
+
+
+# ---------------------------------------------------------------------------
+# Stage 4: Async Telegram Approval Handler (--check-approvals)
+# ---------------------------------------------------------------------------
+def _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state):
+    drive_file_id = clip_data.get("drive_file_id")
+    if not drive_file_id:
+        send_telegram_alert(f"⚠️ Cannot upload {clip_key}: missing Google Drive file ID.")
+        return
+
+    local_mp4 = f"output_clips/{clip_key}_upload.mp4"
+    local_srt = f"output_clips/{clip_key}_upload.srt"
+    os.makedirs("output_clips", exist_ok=True)
+    try:
+        download_from_drive(drive, drive_file_id, local_mp4)
+        publish_at = get_next_publish_slot(state)
+        if not publish_at:
+            send_telegram_alert("⚠️ No free Tashkent publish slot found in the next 30 days.")
+            return
+
+        meta = clip_data.get("meta", {})
+        youtube_id = upload_to_youtube(
+            youtube,
+            video_path=local_mp4,
+            title=meta.get("title", clip_key),
+            description=meta.get("description", ""),
+            tags=meta.get("tags", []),
+            category_id=meta.get("category_id", "24"),
+            publish_at=publish_at,
+        )
+
+        set_custom_short_thumbnail(youtube, youtube_id, local_mp4)
+        recipe = clip_data.get("recipe", {})
+        if write_srt_from_entries(recipe.get("srt_entries", []), local_srt):
+            upload_native_captions(youtube, youtube_id, local_srt)
+        post_seed_comment(youtube, youtube_id, clip_data.get("comment_prompt"))
+
+        delete_from_drive(drive, drive_file_id)
+
+        clip_data["status"] = "uploaded"
+        clip_data["youtube_id"] = youtube_id
+        clip_data["publish_at"] = publish_at
+        clip_data["drive_file_id"] = None
+        state["used_slots"].append(publish_at)
+        save_state(state)
+
+        short_url = f"https://youtube.com/shorts/{youtube_id}"
+        send_telegram_alert(
+            f"✅ Uploaded & Scheduled!\n"
+            f"Publish: {format_tashkent_time(publish_at)}\n"
+            f"Title: {meta.get('title', clip_key)}\n"
+            f"Link: {short_url}"
+        )
+    except HttpError as e:
+        err_str = str(e)
+        if "uploadLimitExceeded" in err_str or "quotaExceeded" in err_str:
+            clip_data["status"] = "approved_pending_upload"
+            save_state(state)
+            send_telegram_alert(
+                f"⏳ YouTube quota limit hit. Clip {clip_key} is saved as approved_pending_upload "
+                f"and will retry automatically next check."
+            )
+            return
+        raise
+    finally:
+        for p in (local_mp4, local_srt):
+            if os.path.exists(p):
+                os.remove(p)
+
+
+def _apply_feedback_and_rerender(state, drive, clip_key, clip_data, feedback_text):
+    source_url = clip_data.get("source_url")
+    recipe = clip_data.get("recipe", {})
+    if not source_url or not recipe:
+        send_telegram_alert(f"⚠️ Missing source URL or recipe for {clip_key}; cannot re-render.")
+        return
+
+    send_telegram_alert(f"🛠 Applying your edit to {clip_key} via Gemini...")
+    patch = generate_edit_patch_from_feedback(recipe, feedback_text)
+    new_recipe = validate_and_apply_patch(recipe, patch)
+
+    os.makedirs("output_clips", exist_ok=True)
+    seg_path = f"output_clips/{clip_key}_seg.mp4"
+    out_path = f"output_clips/{clip_key}_v2.mp4"
+    srt_path = f"output_clips/{clip_key}_v2.srt"
+    try:
+        download_video(
+            source_url,
+            out_path=seg_path,
+            section_start=new_recipe["start"],
+            section_end=new_recipe["end"],
+        )
+        has_subs = write_srt_from_entries(new_recipe.get("srt_entries", []), srt_path)
+        layout_mode = cut_vertical_clip(
+            seg_path,
+            new_recipe["start"],
+            new_recipe["end"],
+            out_path,
+            srt_file=srt_path if has_subs else None,
+            hook_text=new_recipe.get("hook_line"),
+            layout_mode=new_recipe.get("layout_mode"),
+            margin_v=new_recipe.get("margin_v"),
+            font_size=new_recipe.get("font_size", 16),
+            is_precut=True,
+        )
+        new_recipe["layout_mode"] = layout_mode
+
+        old_drive_id = clip_data.get("drive_file_id")
+        new_drive_id = upload_to_drive(drive, state, out_path, f"{clip_key}.mp4")
+        if old_drive_id:
+            delete_from_drive(drive, old_drive_id)
+
+        clip_data["recipe"] = new_recipe
+        clip_data["drive_file_id"] = new_drive_id
+        clip_data["status"] = "pending_approval"
+        save_state(state)
+
+        meta = clip_data.get("meta", {})
+        caption = (
+            f"✏️ Updated Preview Ready!\n"
+            f"Title: {meta.get('title', clip_key)}\n"
+            f"Edit applied: {feedback_text[:120]}"
+        )
+        send_telegram_video_review(clip_key, out_path, caption)
+    finally:
+        for p in (seg_path, out_path, srt_path):
+            if os.path.exists(p):
+                os.remove(p)
+
+
+def check_approvals():
+    state = load_state()
+    youtube = get_youtube_client()
+    drive = get_drive_client()
+
+    # 1. Retry any clips previously stuck on YouTube daily quota
+    for vid_id, vid_state in state.get("videos", {}).items():
+        for clip_key, clip_data in vid_state.get("clips", {}).items():
+            if clip_data.get("status") == "approved_pending_upload":
+                print(f"Retrying queued upload for {clip_key}...")
+                _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state)
+
+    # 2. Poll Telegram getUpdates using saved offset
+    offset = int(state.get("last_update_id", 0) or 0) + 1
+    res = _telegram_api_json("getUpdates", {"offset": offset, "timeout": 1})
+    if not res or not res.get("ok"):
+        print("No Telegram updates or API error.")
+        return
+
+    updates = res.get("result", [])
+    if not updates:
+        print("No new Telegram button clicks or replies.")
+        return
+
+    allowed_chat = str(os.environ.get("TELEGRAM_CHAT_ID", ""))
+    for upd in updates:
+        upd_id = int(upd.get("update_id", 0))
+        if upd_id > state["last_update_id"]:
+            state["last_update_id"] = upd_id
+
+        # Inline button clicks
+        cb = upd.get("callback_query")
+        if cb:
+            cb_id = cb.get("id")
+            from_chat = str(cb.get("message", {}).get("chat", {}).get("id", ""))
+            if allowed_chat and from_chat != allowed_chat:
+                continue
+            data = cb.get("data", "")
+            _telegram_api_json("answerCallbackQuery", {"callback_query_id": cb_id})
+
+            if ":" not in data:
+                continue
+            action, clip_key = data.split(":", 1)
+            _, vid_state, clip_data = find_clip_in_state(state, clip_key)
+            if not clip_data:
+                send_telegram_alert(f"⚠️ Clip {clip_key} not found in state.json.")
+                continue
+
+            if action == "approve":
+                state["awaiting_edit_clip"] = None
+                _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state)
+            elif action == "decline":
+                state["awaiting_edit_clip"] = None
+                old_drive_id = clip_data.get("drive_file_id")
+                if old_drive_id:
+                    delete_from_drive(drive, old_drive_id)
+                clip_data["status"] = "rejected"
+                clip_data["drive_file_id"] = None
+                save_state(state)
+                send_telegram_alert(f"❌ Declined {clip_key} and cleaned up Drive staging.")
+            elif action == "edit":
+                state["awaiting_edit_clip"] = clip_key
+                save_state(state)
+                send_telegram_alert(
+                    f"✏️ Editing {clip_key}\n"
+                    f"What would you like to change? Reply directly in plain English "
+                    f"(e.g. \"fix 'good hallows' to 'good halos', move subtitles up a bit, cut the last 2 seconds\")."
+                )
+            continue
+
+        # Plain-English reply when awaiting edit feedback
+        msg = upd.get("message")
+        if msg and state.get("awaiting_edit_clip"):
+            from_chat = str(msg.get("chat", {}).get("id", ""))
+            if allowed_chat and from_chat != allowed_chat:
+                continue
+            text = (msg.get("text") or "").strip()
+            if not text:
+                continue
+            clip_key = state["awaiting_edit_clip"]
+            state["awaiting_edit_clip"] = None
+            save_state(state)
+            _, _, clip_data = find_clip_in_state(state, clip_key)
+            if clip_data:
+                _apply_feedback_and_rerender(state, drive, clip_key, clip_data, text)
+
+    save_state(state)
+
+
+# ---------------------------------------------------------------------------
+# Main Generation Pipeline (Stage 1 -> Stage 2 -> Stage 3)
 # ---------------------------------------------------------------------------
 def main():
     os.makedirs("output_clips", exist_ok=True)
@@ -1038,7 +1655,7 @@ def main():
         return
 
     print(f"Queued {len(videos_to_process)} video(s) across {len(channels)} channel(s).")
-    youtube = get_youtube_client()
+    drive = get_drive_client()
 
     print("Loading Whisper base model...")
     model = whisper.load_model("base")
@@ -1083,27 +1700,35 @@ def main():
                 save_state(state)
                 continue
 
-            for clip in clips[:CLIPS_PER_CHANNEL]:
+            approved_count = 0
+            for clip in clips:
+                if approved_count >= CLIPS_PER_CHANNEL:
+                    print(f"Reached {CLIPS_PER_CHANNEL} Gemini-approved clips for {vid_id}; stopping pool loop.")
+                    break
+
                 clip_key = make_stable_clip_id(vid_id, clip["start"], clip["end"])
-                if vid_state["clips"].get(clip_key, {}).get("status") == "uploaded":
-                    print(f"Skipping {clip_key} (already uploaded in state.json).")
+                existing_status = vid_state["clips"].get(clip_key, {}).get("status")
+                if existing_status in ("uploaded", "pending_approval", "rejected", "approved_pending_upload"):
+                    print(f"Skipping {clip_key} (status: {existing_status}).")
+                    if existing_status in ("uploaded", "pending_approval", "approved_pending_upload"):
+                        approved_count += 1
                     continue
 
                 out_name = f"output_clips/{clip_key}.mp4"
                 srt_name = f"output_clips/{clip_key}.srt"
 
-                has_subs = create_clip_srt(
+                srt_entries = build_srt_entries(
                     segments,
                     clip["start"],
                     clip["end"],
-                    srt_name,
                     brand_fixes=brand_fixes,
                 )
+                has_subs = write_srt_from_entries(srt_entries, srt_name)
                 print(
                     f"Cutting {out_name}: {clip['start']}s -> {clip['end']}s "
                     f"(score: {clip.get('score', '?')}/100, subs: {has_subs})"
                 )
-                cut_vertical_clip(
+                layout_mode = cut_vertical_clip(
                     input_path,
                     clip["start"],
                     clip["end"],
@@ -1112,66 +1737,82 @@ def main():
                     hook_text=clip.get("hook_line"),
                 )
 
+                recipe = {
+                    "start": clip["start"],
+                    "end": clip["end"],
+                    "hook_line": clip.get("hook_line"),
+                    "layout_mode": layout_mode,
+                    "margin_v": 55 if layout_mode == "blur_fit" else 35,
+                    "font_size": 16,
+                    "srt_entries": srt_entries,
+                }
+
+                # Stage 2: Gemini Auto-QC (max 1 auto-edit retry)
+                qc = review_clip_with_gemini(out_name, recipe)
+                print(f"Gemini QC ({clip_key}): {qc['action']} — {qc['reason']}")
+
+                if qc["action"] == "edit" and qc.get("patch"):
+                    recipe = validate_and_apply_patch(recipe, qc["patch"])
+                    has_subs = write_srt_from_entries(recipe.get("srt_entries", []), srt_name)
+                    print(f"Re-rendering {clip_key} once with Gemini QC patch...")
+                    recipe["layout_mode"] = cut_vertical_clip(
+                        input_path,
+                        recipe["start"],
+                        recipe["end"],
+                        out_name,
+                        srt_file=srt_name if has_subs else None,
+                        hook_text=recipe.get("hook_line"),
+                        layout_mode=recipe.get("layout_mode"),
+                        margin_v=recipe.get("margin_v"),
+                        font_size=recipe.get("font_size", 16),
+                    )
+                    qc = review_clip_with_gemini(out_name, recipe)
+                    print(f"Gemini QC re-check ({clip_key}): {qc['action']} — {qc['reason']}")
+
+                if qc["action"] == "decline":
+                    print(f"Gemini QC declined {clip_key}; skipping without sending to Telegram.")
+                    vid_state["clips"][clip_key] = {
+                        "status": "rejected",
+                        "reason": f"gemini_qc: {qc['reason']}",
+                    }
+                    save_state(state)
+                    for p in (out_name, srt_name):
+                        if os.path.exists(p):
+                            os.remove(p)
+                    continue
+
+                # Stage 3: Upload full-quality MP4 to Drive staging + send preview to Telegram
                 meta = build_algorithm_metadata(
                     clip=clip,
                     video=video,
                     req_hashtag=req_hashtag,
                     max_hashtags=3,
                 )
-                publish_at = get_next_publish_slot(state)
-                if not publish_at:
-                    print("No free Tashkent publish slot found in the next 30 days. Stopping safely.")
-                    return
+                drive_file_id = upload_to_drive(drive, state, out_name, f"{clip_key}.mp4")
 
-                try:
-                    youtube_id = upload_to_youtube(
-                        youtube,
-                        video_path=out_name,
-                        title=meta["title"],
-                        description=meta["description"],
-                        tags=meta["tags"],
-                        category_id=meta["category_id"],
-                        publish_at=publish_at,
-                    )
+                vid_state["clips"][clip_key] = {
+                    "status": "pending_approval",
+                    "drive_file_id": drive_file_id,
+                    "source_url": video["url"],
+                    "score": clip.get("score"),
+                    "comment_prompt": clip.get("comment_prompt"),
+                    "meta": meta,
+                    "recipe": recipe,
+                    "qc_reason": qc["reason"],
+                }
+                save_state(state)
 
-                    vid_state["clips"][clip_key] = {
-                        "status": "uploaded",
-                        "youtube_id": youtube_id,
-                        "start": clip["start"],
-                        "end": clip["end"],
-                        "score": clip.get("score"),
-                        "publish_at": publish_at,
-                    }
-                    state["used_slots"].append(publish_at)
-                    save_state(state)
+                caption = (
+                    f"🎬 Ready for Review (Score {clip.get('score', '?')}/100)\n"
+                    f"Title: {meta['title']}\n"
+                    f"AI QC: {qc['reason'][:120]}\n"
+                    f"Tags: {meta['hashtag_line']}"
+                )
+                send_telegram_video_review(clip_key, out_name, caption)
+                approved_count += 1
 
-                    set_custom_short_thumbnail(youtube, youtube_id, out_name)
-                    if has_subs:
-                        upload_native_captions(youtube, youtube_id, srt_name)
-                    post_seed_comment(youtube, youtube_id, clip.get("comment_prompt"))
-
-                    short_url = f"[https://youtube.com/shorts/](https://youtube.com/shorts/){youtube_id}"
-                    send_telegram_alert(
-                        f"New Short uploaded! (QC {clip.get('score', '?')}/100)\n"
-                        f"Scheduled: {format_tashkent_time(publish_at)}\n"
-                        f"Channel: {video['channel_id']}\n"
-                        f"Title: {meta['title']}\n"
-                        f"Link: {short_url}\n"
-                        f"Tags: {meta['hashtag_line']}"
-                    )
-                except HttpError as e:
-                    err_str = str(e)
-                    if "uploadLimitExceeded" in err_str or "quotaExceeded" in err_str:
-                        print("Hit YouTube upload/quota limit. Stopping safely; uploaded clips are saved.")
-                        send_telegram_alert(
-                            f"YouTube limit reached ({'uploadLimitExceeded' if 'uploadLimitExceeded' in err_str else 'quotaExceeded'}). "
-                            f"Progress saved in {STATE_FILE}; remaining clips will retry next run."
-                        )
-                        return
-                    raise
-                finally:
-                    if os.path.exists(srt_name):
-                        os.remove(srt_name)
+                if os.path.exists(srt_name):
+                    os.remove(srt_name)
 
             vid_state["status"] = "completed"
             save_state(state)
@@ -1181,8 +1822,14 @@ def main():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--check-approvals", action="store_true", help="Check Telegram approvals and edits")
+    args = parser.parse_args()
     try:
-        main()
+        if args.check_approvals:
+            check_approvals()
+        else:
+            main()
     except Exception as e:
         send_telegram_alert(f"🚨 Clip Bot Crashed!\nError: {type(e).__name__}: {e}")
         raise
