@@ -687,7 +687,7 @@ Transcript:
 
 
 # ---------------------------------------------------------------------------
-# Adaptive Pause-Aware Subtitles & Safe FFmpeg Rendering
+# Adaptive Pause-Aware Subtitles & Smart Auto-Framing FFmpeg Rendering
 # ---------------------------------------------------------------------------
 def escape_ffmpeg_text(text):
     cleaned = re.sub(r"[^A-Z0-9\s!?.\-]", "", str(text).upper()).strip()
@@ -769,24 +769,92 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.3
     return idx > 1
 
 
+def detect_smart_layout(input_file, start, duration, num_samples=8):
+    """
+    Returns ("crop", crop_x_str) for single-person / tight framing,
+    or ("blur_fit", None) when 2+ people are spread across the frame.
+    """
+    try:
+        import cv2
+        import numpy as np
+
+        cap = cv2.VideoCapture(input_file)
+        if not cap.isOpened():
+            return "crop", "(iw-ow)/2"
+
+        width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
+        height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
+        if width <= 0 or height <= 0:
+            cap.release()
+            return "crop", "(iw-ow)/2"
+
+        crop_w = height * (9.0 / 16.0)
+        if crop_w >= width:
+            cap.release()
+            return "crop", "0"
+
+        cascade_path = cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        face_cascade = cv2.CascadeClassifier(cascade_path)
+
+        face_centers = []
+        wide_multi_frames = 0
+
+        for i in range(num_samples):
+            t_sec = start + (duration * (i + 0.5) / num_samples)
+            cap.set(cv2.CAP_PROP_POS_MSEC, t_sec * 1000.0)
+            ret, frame = cap.read()
+            if not ret:
+                continue
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            faces = face_cascade.detectMultiScale(
+                gray, scaleFactor=1.1, minNeighbors=5, minSize=(60, 60)
+            )
+            if len(faces) == 0:
+                continue
+
+            # If 2+ distinct faces are too far apart for one 9:16 crop, mark frame
+            if len(faces) >= 2:
+                xs = [x + w / 2.0 for (x, y, w, h) in faces]
+                if (max(xs) - min(xs)) > (crop_w * 0.75):
+                    wide_multi_frames += 1
+
+            # Track the largest face for single-person / tight framing
+            x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
+            face_centers.append(x + w / 2.0)
+
+        cap.release()
+
+        # If 2+ people are spread apart in ~30%+ of sampled frames, use blur_fit
+        if wide_multi_frames >= max(2, int(num_samples * 0.3)):
+            print(f"Smart layout: 2+ people spread apart ({wide_multi_frames}/{num_samples} frames) -> blur_fit")
+            return "blur_fit", None
+
+        if not face_centers:
+            return "crop", "(iw-ow)/2"
+
+        median_x = float(np.median(face_centers))
+        crop_x = int(max(0, min(width - crop_w, median_x - crop_w / 2.0)))
+        print(f"Smart layout: single/tight focus -> crop x={crop_x} (median face={median_x:.0f}px on {width:.0f}px)")
+        return "crop", str(crop_x)
+
+    except Exception as e:
+        print(f"Smart layout skipped ({e}); falling back to center crop.")
+        return "crop", "(iw-ow)/2"
+
+
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
+    layout_mode, crop_x_expr = detect_smart_layout(input_file, start, duration)
 
-    vf_filters = [
-        "crop=ih*9/16:ih",
-        "scale=1080:1920:flags=lanczos",
-        "crop=w='if(lt(mod(t,7),3.5),iw,iw*0.92)':h='if(lt(mod(t,7),3.5),ih,ih*0.92)':"
-        "x='(iw-ow)/2':y='(ih-oh)/2'",
-        "scale=1080:1920:flags=lanczos",
-        "eq=contrast=1.08:saturation=1.15",
-        "unsharp=5:5:0.8:5:5:0.0",
+    # Shared overlay filters (progress bar, 3s hook banner, burn-in subtitles)
+    overlay_filters = [
         f"drawbox=x=0:y=0:w='iw*(t/{duration:.2f})':h=8:color=yellow@0.9:t=fill",
     ]
 
     if hook_text:
         clean_hook = escape_ffmpeg_text(hook_text)
         if clean_hook:
-            vf_filters.append(
+            overlay_filters.append(
                 f"drawtext=font='DejaVu Sans':text='{clean_hook}':"
                 f"fontcolor=white:fontsize=52:box=1:boxcolor=black@0.75:boxborderw=18:"
                 f"x=(w-text_w)/2:y=220:enable='between(t,0,3.0)'"
@@ -800,9 +868,32 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
             "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
             "Alignment=2,MarginV=140"
         )
-        vf_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
+        overlay_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
 
-    vf = ",".join(vf_filters)
+    if layout_mode == "blur_fit":
+        # Full 16:9 frame sharply centered over a blurred 9:16 vertical background
+        overlay_chain = ",".join(overlay_filters)
+        vf = (
+            "[0:v]split=2[bg][fg];"
+            "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
+            "crop=1080:1920,boxblur=25:5,eq=brightness=-0.12[bg_blur];"
+            "[fg]scale=1080:-2:flags=lanczos,eq=contrast=1.06:saturation=1.12,"
+            "unsharp=5:5:0.6:5:5:0.0[fg_sharp];"
+            f"[bg_blur][fg_sharp]overlay=(W-w)/2:(H-h)/2,{overlay_chain}"
+        )
+    else:
+        # Auto face-centered 9:16 crop with punch-in zoom
+        base_filters = [
+            f"crop=ih*9/16:ih:{crop_x_expr}:0",
+            "scale=1080:1920:flags=lanczos",
+            "crop=w='if(lt(mod(t,7),3.5),iw,iw*0.92)':h='if(lt(mod(t,7),3.5),ih,ih*0.92)':"
+            "x='(iw-ow)/2':y='(ih-oh)/2'",
+            "scale=1080:1920:flags=lanczos",
+            "eq=contrast=1.08:saturation=1.15",
+            "unsharp=5:5:0.8:5:5:0.0",
+        ]
+        vf = ",".join(base_filters + overlay_filters)
+
     fade_start = max(0.0, duration - 0.15)
     af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
 
