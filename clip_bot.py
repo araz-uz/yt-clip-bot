@@ -31,9 +31,9 @@ CATEGORY_MAP = {
 
 MAX_CHANNELS = 5
 CLIPS_PER_CHANNEL = 3
-MIN_CLIP_SCORE = 65          # Lowered from 72 so strong clips pass while weak ones are skipped
+MIN_CLIP_SCORE = 65          # Strong clips pass while weak ones are skipped
 MIN_CLIP_DURATION = 22.0     # Matches Gemini prompt exactly
-MAX_CLIP_DURATION = 45.0     # Slightly wider ceiling so silence snapping doesn't drop great moments
+MAX_CLIP_DURATION = 45.0     # Wider ceiling so silence snapping doesn't drop great moments
 TASHKENT_OFFSET_HOURS = 5    # UTC+5
 PUBLISH_SLOTS_LOCAL = (11, 16, 21)
 STATE_FILE = "state.json"
@@ -47,7 +47,8 @@ CHANNEL_CONFIG = {
             r"\byour\s+rage\b|\byo\s+rage\b|\byour\s+rache\b": "YOURRAGE",
         },
         "extra_prompt": (
-            "- Prioritize funny moments, big reactions, rages, memorable quotes, and one-liners.\n"
+            "- Prioritize HIGH-ENERGY moments: loud laughter, rages, big shock reactions, confrontations, memorable quotes, and rapid-fire back-and-forth.\n"
+            "- SKIP slow rambling, long storytime monologues, or moments where the creator is calmly talking over a paused screen.\n"
             "- NEVER pick clips that portray the creator in a negative light or create hate-farming drama."
         ),
     },
@@ -485,8 +486,44 @@ def download_video(url, out_path="input.mp4"):
 
 
 # ---------------------------------------------------------------------------
-# Audio-Aware Boundaries & Chunked AI Clip Selection + Strict Quality Gate
+# Audio-Aware Boundaries, Motion Gate & Chunked AI Clip Selection
 # ---------------------------------------------------------------------------
+def has_enough_motion(input_file, start, end, num_samples=8, min_diff=2.0):
+    """Returns False if the clip is mostly a static/frozen image."""
+    try:
+        import cv2
+        import numpy as np
+
+        cap = cv2.VideoCapture(input_file)
+        if not cap.isOpened():
+            return True
+
+        duration = max(1.0, float(end) - float(start))
+        prev_gray = None
+        diffs = []
+
+        for i in range(num_samples):
+            t_sec = start + (duration * (i + 0.5) / num_samples)
+            cap.set(cv2.CAP_PROP_POS_MSEC, t_sec * 1000.0)
+            ret, frame = cap.read()
+            if not ret:
+                continue
+            gray = cv2.cvtColor(cv2.resize(frame, (320, 180)), cv2.COLOR_BGR2GRAY)
+            if prev_gray is not None:
+                diffs.append(float(np.mean(cv2.absdiff(gray, prev_gray))))
+            prev_gray = gray
+
+        cap.release()
+        if not diffs:
+            return True
+
+        avg_diff = sum(diffs) / len(diffs)
+        print(f"  Motion check ({start:.1f}s-{end:.1f}s): avg_diff={avg_diff:.2f}")
+        return avg_diff >= min_diff
+    except Exception:
+        return True
+
+
 def find_nearest_silence(audio_file, window_start, window_end, noise_db="-24dB", min_dur=0.25, boundary="start", prefer="first"):
     window_start = max(0.0, float(window_start))
     dur = max(0.5, float(window_end) - window_start)
@@ -598,7 +635,7 @@ Score each candidate strictly on: hook strength, context independence, emotional
 
 METADATA RULES:
 - "title": Punchy, curiosity-driven title under 58 characters. Do NOT include #Shorts or quotes.
-- "hook_line": A 3-6 word teaser phrase.
+- "hook_line": A short 3-5 word teaser phrase (under 28 characters so it never truncates).
 - "description": 1-2 punchy sentences teasing the moment.
 - "comment_prompt": One short question that makes viewers want to comment.
 - "hashtags": 3-4 targeted hashtags (lowercase, include #shorts).
@@ -610,7 +647,7 @@ Transcript:
 {chunk_text}
 """
         response = client.models.generate_content(
-            model="gemini-3.5-flash-lite",
+            model="gemini-2.5-flash",
             contents=prompt,
         )
         raw = (
@@ -664,6 +701,10 @@ Transcript:
                 print(f"Skipping too-short clip after clamping ({end - start:.1f}s): {clip.get('title', '')}")
                 continue
 
+            if not has_enough_motion(input_file, start, end):
+                print(f"Skipping static/frozen clip: {clip.get('title', '')}")
+                continue
+
             clip["start"] = round(start, 2)
             clip["end"] = round(end, 2)
             clip["score"] = score
@@ -689,9 +730,20 @@ Transcript:
 # ---------------------------------------------------------------------------
 # Adaptive Pause-Aware Subtitles & Smart Auto-Framing FFmpeg Rendering
 # ---------------------------------------------------------------------------
-def escape_ffmpeg_text(text):
+def escape_ffmpeg_text(text, max_chars=30):
     cleaned = re.sub(r"[^A-Z0-9\s!?.\-]", "", str(text).upper()).strip()
-    return cleaned[:32]
+    cleaned = re.sub(r"\s+", " ", cleaned)
+    if len(cleaned) <= max_chars:
+        return cleaned
+    words = cleaned.split()
+    out = []
+    total = 0
+    for w in words:
+        if total + len(w) + (1 if out else 0) > max_chars:
+            break
+        out.append(w)
+        total += len(w) + (1 if len(out) > 1 else 0)
+    return " ".join(out) if out else cleaned[:max_chars]
 
 
 def escape_ffmpeg_path(path):
@@ -769,10 +821,10 @@ def create_clip_srt(segments, start, end, srt_path, max_words=3, pause_split=0.3
     return idx > 1
 
 
-def detect_smart_layout(input_file, start, duration, num_samples=8):
+def detect_smart_layout(input_file, start, duration, num_samples=10):
     """
-    Returns ("crop", crop_x_str) for single-person / tight framing,
-    or ("blur_fit", None) when 2+ people are spread across the frame.
+    Returns ("crop", crop_x_str) ONLY when a single steady face stays in place.
+    Returns ("blur_fit", None) when multiple faces appear or face position shifts significantly.
     """
     try:
         import cv2
@@ -780,13 +832,13 @@ def detect_smart_layout(input_file, start, duration, num_samples=8):
 
         cap = cv2.VideoCapture(input_file)
         if not cap.isOpened():
-            return "crop", "(iw-ow)/2"
+            return "blur_fit", None
 
         width = cap.get(cv2.CAP_PROP_FRAME_WIDTH)
         height = cap.get(cv2.CAP_PROP_FRAME_HEIGHT)
         if width <= 0 or height <= 0:
             cap.release()
-            return "crop", "(iw-ow)/2"
+            return "blur_fit", None
 
         crop_w = height * (9.0 / 16.0)
         if crop_w >= width:
@@ -812,77 +864,97 @@ def detect_smart_layout(input_file, start, duration, num_samples=8):
             if len(faces) == 0:
                 continue
 
-            # If 2+ distinct faces are too far apart for one 9:16 crop, mark frame
             if len(faces) >= 2:
                 xs = [x + w / 2.0 for (x, y, w, h) in faces]
-                if (max(xs) - min(xs)) > (crop_w * 0.75):
+                if (max(xs) - min(xs)) > (crop_w * 0.65):
                     wide_multi_frames += 1
 
-            # Track the largest face for single-person / tight framing
             x, y, w, h = max(faces, key=lambda f: f[2] * f[3])
             face_centers.append(x + w / 2.0)
 
         cap.release()
 
-        # If 2+ people are spread apart in ~30%+ of sampled frames, use blur_fit
-        if wide_multi_frames >= max(2, int(num_samples * 0.3)):
-            print(f"Smart layout: 2+ people spread apart ({wide_multi_frames}/{num_samples} frames) -> blur_fit")
+        if wide_multi_frames >= 2:
+            print(f"Smart layout: multiple spread faces ({wide_multi_frames}/{num_samples} frames) -> blur_fit")
             return "blur_fit", None
 
-        if not face_centers:
-            return "crop", "(iw-ow)/2"
+        if len(face_centers) < 3:
+            print(f"Smart layout: low face detections ({len(face_centers)}/{num_samples}) -> blur_fit")
+            return "blur_fit", None
+
+        spread = max(face_centers) - min(face_centers)
+        if spread > (crop_w * 0.65):
+            print(f"Smart layout: scene/face shifted across frame (spread={spread:.0f}px) -> blur_fit")
+            return "blur_fit", None
 
         median_x = float(np.median(face_centers))
         crop_x = int(max(0, min(width - crop_w, median_x - crop_w / 2.0)))
-        print(f"Smart layout: single/tight focus -> crop x={crop_x} (median face={median_x:.0f}px on {width:.0f}px)")
+        print(f"Smart layout: steady single face -> crop x={crop_x} (median={median_x:.0f}px on {width:.0f}px)")
         return "crop", str(crop_x)
 
     except Exception as e:
-        print(f"Smart layout skipped ({e}); falling back to center crop.")
-        return "crop", "(iw-ow)/2"
+        print(f"Smart layout skipped ({e}); falling back to blur_fit.")
+        return "blur_fit", None
 
 
 def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text=None):
     duration = max(1.0, float(end) - float(start))
     layout_mode, crop_x_expr = detect_smart_layout(input_file, start, duration)
 
-    # Shared overlay filters (progress bar, 3s hook banner, burn-in subtitles)
     overlay_filters = [
         f"drawbox=x=0:y=0:w='iw*(t/{duration:.2f})':h=8:color=yellow@0.9:t=fill",
     ]
 
     if hook_text:
-        clean_hook = escape_ffmpeg_text(hook_text)
+        clean_hook = escape_ffmpeg_text(hook_text, max_chars=30)
         if clean_hook:
+            hook_y = 320 if layout_mode == "blur_fit" else 220
             overlay_filters.append(
                 f"drawtext=font='DejaVu Sans':text='{clean_hook}':"
-                f"fontcolor=white:fontsize=52:box=1:boxcolor=black@0.75:boxborderw=18:"
-                f"x=(w-text_w)/2:y=220:enable='between(t,0,3.0)'"
+                f"fontcolor=white:fontsize=50:box=1:boxcolor=black@0.75:boxborderw=18:"
+                f"x=(w-text_w)/2:y={hook_y}:enable='between(t,0,3.0)'"
             )
 
     if srt_file and os.path.exists(srt_file):
         safe_srt = escape_ffmpeg_path(srt_file)
+        margin_v = 260 if layout_mode == "blur_fit" else 140
         style = (
-            "FontName=DejaVu Sans,FontSize=15,Bold=1,"
-            "PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
-            "BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
-            "Alignment=2,MarginV=140"
+            f"FontName=DejaVu Sans,FontSize=15,Bold=1,"
+            f"PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
+            f"BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
+            f"Alignment=2,MarginV={margin_v}"
         )
         overlay_filters.append(f"subtitles='{safe_srt}':force_style='{style}'")
 
+    fade_start = max(0.0, duration - 0.15)
+    af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
+
     if layout_mode == "blur_fit":
-        # Full 16:9 frame sharply centered over a blurred 9:16 vertical background
         overlay_chain = ",".join(overlay_filters)
-        vf = (
+        filter_complex = (
             "[0:v]split=2[bg][fg];"
             "[bg]scale=1080:1920:force_original_aspect_ratio=increase,"
             "crop=1080:1920,boxblur=25:5,eq=brightness=-0.12[bg_blur];"
             "[fg]scale=1080:-2:flags=lanczos,eq=contrast=1.06:saturation=1.12,"
             "unsharp=5:5:0.6:5:5:0.0[fg_sharp];"
-            f"[bg_blur][fg_sharp]overlay=(W-w)/2:(H-h)/2,{overlay_chain}"
+            f"[bg_blur][fg_sharp]overlay=(W-w)/2:(H-h)/2,{overlay_chain}[vout]"
         )
+        cmd = [
+            "ffmpeg", "-y",
+            "-ss", str(start),
+            "-i", input_file,
+            "-t", str(duration),
+            "-filter_complex", filter_complex,
+            "-map", "[vout]",
+            "-map", "0:a?",
+            "-af", af,
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            "-c:a", "aac", "-b:a", "192k",
+            out_file
+        ]
     else:
-        # Auto face-centered 9:16 crop with punch-in zoom
         base_filters = [
             f"crop=ih*9/16:ih:{crop_x_expr}:0",
             "scale=1080:1920:flags=lanczos",
@@ -893,23 +965,21 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
             "unsharp=5:5:0.8:5:5:0.0",
         ]
         vf = ",".join(base_filters + overlay_filters)
+        cmd = [
+            "ffmpeg", "-y",
+            "-ss", str(start),
+            "-i", input_file,
+            "-t", str(duration),
+            "-vf", vf,
+            "-af", af,
+            "-c:v", "libx264", "-preset", "medium", "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            "-c:a", "aac", "-b:a", "192k",
+            out_file
+        ]
 
-    fade_start = max(0.0, duration - 0.15)
-    af = f"loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=out:st={fade_start:.2f}:d=0.15"
-
-    subprocess.run([
-        "ffmpeg", "-y",
-        "-ss", str(start),
-        "-i", input_file,
-        "-t", str(duration),
-        "-vf", vf,
-        "-af", af,
-        "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-        "-pix_fmt", "yuv420p",
-        "-movflags", "+faststart",
-        "-c:a", "aac", "-b:a", "192k",
-        out_file
-    ], check=True, timeout=600)
+    subprocess.run(cmd, check=True, timeout=600)
 
 
 # ---------------------------------------------------------------------------
