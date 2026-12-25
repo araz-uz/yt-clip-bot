@@ -939,9 +939,9 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
 
     if srt_file and os.path.exists(srt_file):
         safe_srt = escape_ffmpeg_path(srt_file)
-        # In 1080x1920 ASS space, Alignment=2 anchors to bottom-center.
-        # On blur_fit, MarginV=350 puts text cleanly below the centered 16:9 frame.
-        margin_v = 350 if layout_mode == "blur_fit" else 180
+        # In libass's default 288px virtual PlayResY space, Alignment=2 anchors
+        # to bottom-center. MarginV=55 (blur_fit) keeps text in the bottom blurred bar.
+        margin_v = 55 if layout_mode == "blur_fit" else 35
         style = (
             f"FontName=DejaVu Sans,FontSize=16,Bold=1,"
             f"PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
