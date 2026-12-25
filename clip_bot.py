@@ -642,7 +642,23 @@ METADATA RULES:
 - "tags": 8-12 SEO keyword tags (no # symbol, 1-3 words each).
 - "category": One single word from: entertainment, comedy, gaming, sports, education, tech, howto, news, music, people.
 
-Return ONLY valid JSON as a list of objects. No markdown, no extra text.
+Return ONLY a valid JSON array of objects using these EXACT keys (no markdown, no extra text):
+[
+  {{
+    "start": 123.4,
+    "end": 152.8,
+    "score": 90,
+    "title": "...",
+    "hook_line": "...",
+    "description": "...",
+    "comment_prompt": "...",
+    "hashtags": ["#shorts", "#tag1", "#tag2"],
+    "tags": ["tag1", "tag2"],
+    "category": "entertainment"
+  }}
+]
+NOTE: "start" and "end" are REQUIRED numeric values in seconds matching the [start - end] timestamps in the transcript.
+
 Transcript:
 {chunk_text}
 """
@@ -682,8 +698,14 @@ Transcript:
                 print(f"Skipping invalid/low score clip ({score}/100): {clip.get('title', '')}")
                 continue
 
-            raw_start = max(0.0, float(clip["start"]))
-            raw_end = float(clip["end"])
+            start_val = clip.get("start", clip.get("start_time"))
+            end_val = clip.get("end", clip.get("end_time"))
+            if start_val is None or end_val is None:
+                print(f"Skipping clip missing start/end timestamps: {clip.get('title', '')}")
+                continue
+
+            raw_start = max(0.0, float(start_val))
+            raw_end = float(end_val)
             if max_duration and raw_start >= float(max_duration):
                 print(f"Skipping out-of-bounds clip ({raw_start}s >= {max_duration}s): {clip.get('title', '')}")
                 continue
