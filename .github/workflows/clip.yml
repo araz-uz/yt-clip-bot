@@ -43,7 +43,8 @@ jobs:
             openai-whisper \
             google-genai \
             google-api-python-client \
-            google-auth-oauthlib
+            google-auth-oauthlib \
+            opencv-python-headless
 
       - name: Start BGUtil PO Token Server
         run: |
@@ -89,4 +90,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add state.json processed.txt 2>/dev/null || true
           git diff --cached --quiet || git commit -m "Update bot state [skip ci]"
+          git pull --rebase origin main || true
           git push
