@@ -17,8 +17,25 @@
       "clips": {}
     },
     "AQs6-f5qAVM": {
-      "status": "in_progress",
-      "clips": {},
+      "status": "completed",
+      "clips": {
+        "AQs6-f5qAVM_674_718": {
+          "status": "uploaded",
+          "youtube_id": "zYNFGod8ad8",
+          "start": 674.46,
+          "end": 717.95,
+          "score": 92,
+          "publish_at": "2026-12-25T06:00:00Z"
+        },
+        "AQs6-f5qAVM_420_466": {
+          "status": "uploaded",
+          "youtube_id": "EqBzZqJM44M",
+          "start": 420.43,
+          "end": 465.43,
+          "score": 88,
+          "publish_at": "2026-12-25T11:00:00Z"
+        }
+      },
       "candidates": [
         {
           "title": "Why PrettyBoyFredo's PR Got Completely Cooked",
@@ -79,5 +96,8 @@
       ]
     }
   },
-  "used_slots": []
+  "used_slots": [
+    "2026-12-25T06:00:00Z",
+    "2026-12-25T11:00:00Z"
+  ]
 }
