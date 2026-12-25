@@ -94,6 +94,84 @@
           "score": 88
         }
       ]
+    },
+    "WJmOQ-WtJWs": {
+      "status": "in_progress",
+      "clips": {},
+      "candidates": [
+        {
+          "start": 1256.75,
+          "end": 1295.03,
+          "score": 95,
+          "title": "The Kobe Bryant Dilemma",
+          "hook_line": "The Kobe Bryant dilemma",
+          "description": "Exploring Kobe Bryant's massive cultural legacy and the origin of shouting his name into trash cans.",
+          "comment_prompt": "Where do you rank Kobe all-time?",
+          "hashtags": [
+            "#shorts",
+            "#kobebryant",
+            "#basketball",
+            "#legacy"
+          ],
+          "tags": [
+            "kobe bryant",
+            "basketball",
+            "nba",
+            "mamba mentality",
+            "sports history",
+            "legend",
+            "culture",
+            "michael jordan"
+          ],
+          "category": "sports"
+        },
+        {
+          "start": 2455.7,
+          "end": 2494.61,
+          "score": 95,
+          "title": "How To Spot A Real Narcissist",
+          "hook_line": "How do you spot them?",
+          "description": "Breaking down what clinically diagnosed narcissism actually looks like behind closed doors.",
+          "comment_prompt": "Have you ever dealt with a real narcissist?",
+          "hashtags": [
+            "#shorts",
+            "#psychology",
+            "#narcissist",
+            "#mindset"
+          ],
+          "tags": [
+            "psychology",
+            "narcissism",
+            "mental health",
+            "behavior"
+          ],
+          "category": "education"
+        },
+        {
+          "start": 3456.78,
+          "end": 3488.5,
+          "score": 95,
+          "title": "Chat Brings Up The Wildest Conspiracy Theories",
+          "hook_line": "Did you send the black trucks?",
+          "description": "The chat completely derails the deep psychology talk with the most unhinged conspiracy question ever.",
+          "comment_prompt": "Why is chat always bringing up wild theories?",
+          "hashtags": [
+            "#shorts",
+            "#funny",
+            "#streamermoments",
+            "#chat"
+          ],
+          "tags": [
+            "funny chat",
+            "twitch streamer",
+            "conspiracy",
+            "comedy",
+            "chat roasts",
+            "funny moments"
+          ],
+          "category": "comedy"
+        }
+      ]
     }
   },
   "used_slots": [
