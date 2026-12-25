@@ -908,7 +908,7 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
     if hook_text:
         clean_hook = escape_ffmpeg_text(hook_text, max_chars=30)
         if clean_hook:
-            hook_y = 320 if layout_mode == "blur_fit" else 220
+            hook_y = 380 if layout_mode == "blur_fit" else 220
             overlay_filters.append(
                 f"drawtext=font='DejaVu Sans':text='{clean_hook}':"
                 f"fontcolor=white:fontsize=50:box=1:boxcolor=black@0.75:boxborderw=18:"
@@ -917,9 +917,11 @@ def cut_vertical_clip(input_file, start, end, out_file, srt_file=None, hook_text
 
     if srt_file and os.path.exists(srt_file):
         safe_srt = escape_ffmpeg_path(srt_file)
-        margin_v = 260 if layout_mode == "blur_fit" else 140
+        # In 1080x1920 ASS space, Alignment=2 anchors to bottom-center.
+        # On blur_fit, MarginV=350 puts text cleanly below the centered 16:9 frame.
+        margin_v = 350 if layout_mode == "blur_fit" else 180
         style = (
-            f"FontName=DejaVu Sans,FontSize=15,Bold=1,"
+            f"FontName=DejaVu Sans,FontSize=16,Bold=1,"
             f"PrimaryColour=&H0000FFFF,OutlineColour=&H00000000,"
             f"BackColour=&H64000000,BorderStyle=1,Outline=2,Shadow=1,"
             f"Alignment=2,MarginV={margin_v}"
