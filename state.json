@@ -873,6 +873,859 @@
           "category": "comedy"
         }
       ]
+    },
+    "F-Yj2vqjMw8": {
+      "status": "completed",
+      "clips": {
+        "F-Yj2vqjMw8_580_620": {
+          "status": "pending_approval",
+          "drive_file_id": "1VKUNIMQieWvn5mYxLE8o017gvrM6K21x",
+          "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+          "score": 96,
+          "comment_prompt": "Does the multiverse ruin death in movies?",
+          "meta": {
+            "title": "YourRAGE: Why Marvel Multiverse Deaths Dont Matter Anymore #Shorts",
+            "description": "YourRAGE: Why Marvel Multiverse Deaths Dont Matter Anymore \u2014 A deep dive into why bringing back dead characters ruins the emotional stakes.\n\nDoes the multiverse ruin death in movies?\n\n#YourRAGE #multiverse #shorts\n\nSource: https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+            "tags": [
+              "YourRAGE",
+              "iron man",
+              "tony stark",
+              "multiverse",
+              "death",
+              "stakes",
+              "storytelling",
+              "avengers endgame",
+              "rant"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #multiverse #shorts"
+          },
+          "recipe": {
+            "start": 580.5,
+            "end": 620.49,
+            "hook_line": "Multiverse shit ruins character deaths",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.32,
+                "text": "AND I THINK"
+              },
+              {
+                "start": 0.32,
+                "end": 0.9,
+                "text": "THIS IS WHY"
+              },
+              {
+                "start": 0.9,
+                "end": 1.62,
+                "text": "I'M SICK OF"
+              },
+              {
+                "start": 1.62,
+                "end": 2.62,
+                "text": "THE FUCKING MULTIVERSE"
+              },
+              {
+                "start": 2.62,
+                "end": 2.98,
+                "text": "SHIT."
+              },
+              {
+                "start": 3.3,
+                "end": 4.1,
+                "text": "BECAUSE WHEN SOMEONE"
+              },
+              {
+                "start": 4.1,
+                "end": 4.42,
+                "text": "DIES,"
+              },
+              {
+                "start": 4.42,
+                "end": 4.92,
+                "text": "YOU'RE ABLE TO"
+              },
+              {
+                "start": 4.92,
+                "end": 5.82,
+                "text": "JUST LITERALLY BRING"
+              },
+              {
+                "start": 5.82,
+                "end": 6.58,
+                "text": "THEM BACK FROM"
+              },
+              {
+                "start": 6.58,
+                "end": 7.48,
+                "text": "AS A DIFFERENT"
+              },
+              {
+                "start": 7.48,
+                "end": 8.2,
+                "text": "VERSION IN THE"
+              },
+              {
+                "start": 8.2,
+                "end": 8.8,
+                "text": "FEELING OF THEM"
+              },
+              {
+                "start": 8.8,
+                "end": 9.6,
+                "text": "BEING DEAD KIND"
+              },
+              {
+                "start": 9.6,
+                "end": 10.26,
+                "text": "OF GOES AWAY."
+              },
+              {
+                "start": 10.26,
+                "end": 11.28,
+                "text": "BECAUSE THEY'RE BEING"
+              },
+              {
+                "start": 11.28,
+                "end": 12.54,
+                "text": "REPLACED EASILY,"
+              },
+              {
+                "start": 12.6,
+                "end": 13.04,
+                "text": "NOT BY A"
+              },
+              {
+                "start": 13.04,
+                "end": 13.6,
+                "text": "NEW CHARACTER,"
+              },
+              {
+                "start": 13.6,
+                "end": 14.32,
+                "text": "BUT BY THE"
+              },
+              {
+                "start": 14.32,
+                "end": 15.22,
+                "text": "SAME A DIFFERENT"
+              },
+              {
+                "start": 15.22,
+                "end": 16.16,
+                "text": "VERSION OF THEMSELVES."
+              },
+              {
+                "start": 16.72,
+                "end": 17.32,
+                "text": "AND THEN THEN"
+              },
+              {
+                "start": 17.32,
+                "end": 17.86,
+                "text": "BRINGING THEM BACK"
+              },
+              {
+                "start": 17.86,
+                "end": 18.24,
+                "text": "AT THE END"
+              },
+              {
+                "start": 18.24,
+                "end": 18.6,
+                "text": "OF THIS SHOW,"
+              },
+              {
+                "start": 18.66,
+                "end": 18.96,
+                "text": "I WAS LIKE,"
+              },
+              {
+                "start": 19.06,
+                "end": 19.9,
+                "text": "EVERYBODY WAS SCREAMING,"
+              },
+              {
+                "start": 20.06,
+                "end": 21.52,
+                "text": "AND I'M LIKE,"
+              },
+              {
+                "start": 22.38,
+                "end": 23.26,
+                "text": "WHAT?"
+              },
+              {
+                "start": 23.56,
+                "end": 24.1,
+                "text": "I GOT SHOCKED,"
+              },
+              {
+                "start": 24.62,
+                "end": 24.72,
+                "text": "HUH?"
+              },
+              {
+                "start": 25.38,
+                "end": 26.16,
+                "text": "THANK GOD I"
+              },
+              {
+                "start": 26.16,
+                "end": 26.72,
+                "text": "DIDN'T GET SPOILED,"
+              },
+              {
+                "start": 26.9,
+                "end": 27.22,
+                "text": "BECAUSE I WOULD"
+              },
+              {
+                "start": 27.22,
+                "end": 27.5,
+                "text": "HAVE MADE IT"
+              },
+              {
+                "start": 27.5,
+                "end": 28.04,
+                "text": "EVEN WORSE FOR"
+              },
+              {
+                "start": 28.04,
+                "end": 28.18,
+                "text": "ME."
+              },
+              {
+                "start": 29.02,
+                "end": 29.52,
+                "text": "BUT AT THE"
+              },
+              {
+                "start": 29.52,
+                "end": 29.76,
+                "text": "SAME TIME,"
+              },
+              {
+                "start": 29.76,
+                "end": 30.0,
+                "text": "I WAS LIKE,"
+              },
+              {
+                "start": 30.84,
+                "end": 31.86,
+                "text": "I DON'T WANT"
+              },
+              {
+                "start": 31.86,
+                "end": 32.26,
+                "text": "THAT."
+              },
+              {
+                "start": 34.42,
+                "end": 34.82,
+                "text": "FUCK,"
+              },
+              {
+                "start": 35.32,
+                "end": 35.62,
+                "text": "BRO,"
+              },
+              {
+                "start": 35.86,
+                "end": 36.06,
+                "text": "NO."
+              },
+              {
+                "start": 36.56,
+                "end": 36.66,
+                "text": "LIKE,"
+              },
+              {
+                "start": 36.74,
+                "end": 37.2,
+                "text": "I DON'T CARE"
+              },
+              {
+                "start": 37.2,
+                "end": 37.94,
+                "text": "WHAT SOMEONE DIES"
+              },
+              {
+                "start": 37.94,
+                "end": 38.9,
+                "text": "IN MARVEL UNIVERSE"
+              },
+              {
+                "start": 38.9,
+                "end": 39.12,
+                "text": "ANYMORE."
+              },
+              {
+                "start": 39.12,
+                "end": 39.84,
+                "text": "IT'S NOT SAD."
+              }
+            ]
+          },
+          "qc_reason": "The short has a strong narrative hook and clear payoff expressing frustration with multiverse tropes in media, the subtitles are formatted well and timed accurately without typos, the hook banner is clear and properly positioned, and the layout mode makes good use of the vertical space."
+        },
+        "F-Yj2vqjMw8_1060_1090": {
+          "status": "pending_approval",
+          "drive_file_id": "1U4JZsnvrB68FMDcgybybunnbAZqnQBwH",
+          "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+          "score": 96,
+          "comment_prompt": "What's the scariest power in the MCU?",
+          "meta": {
+            "title": "YourRAGE: Bruce Banners Darkest MCU Confession #Shorts",
+            "description": "YourRAGE: Bruce Banners Darkest MCU Confession \u2014 Bruce Banner dropping one of the most genuinely terrifying and hard-hitting lines in superhero movie history.\n\nWhat's the scariest power in the MCU?\n\n#YourRAGE #hulk #shorts\n\nSource: https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+            "tags": [
+              "YourRAGE",
+              "bruce banner",
+              "hulk",
+              "avengers",
+              "mark ruffalo",
+              "mcu",
+              "marvel",
+              "scariest scenes",
+              "movie clips"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #hulk #shorts"
+          },
+          "recipe": {
+            "start": 1060.81,
+            "end": 1089.36,
+            "hook_line": "The other guy spit it out!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.65,
+                "text": "YOU RENTED MY"
+              },
+              {
+                "start": 0.65,
+                "end": 0.87,
+                "text": "ROOM."
+              },
+              {
+                "start": 1.11,
+                "end": 1.91,
+                "text": "THE CELL WAS"
+              },
+              {
+                "start": 1.91,
+                "end": 2.67,
+                "text": "JUST IN CASE"
+              },
+              {
+                "start": 2.67,
+                "end": 3.45,
+                "text": "YOU NEEDED TO"
+              },
+              {
+                "start": 3.45,
+                "end": 3.97,
+                "text": "KILL ME,"
+              },
+              {
+                "start": 4.05,
+                "end": 4.83,
+                "text": "BUT YOU CAN'T."
+              },
+              {
+                "start": 4.95,
+                "end": 5.33,
+                "text": "I KNOW."
+              },
+              {
+                "start": 5.53,
+                "end": 6.01,
+                "text": "I TRIED."
+              },
+              {
+                "start": 9.47,
+                "end": 10.33,
+                "text": "I GOT LOW."
+              },
+              {
+                "start": 11.53,
+                "end": 12.37,
+                "text": "AND IT'S SEEN"
+              },
+              {
+                "start": 12.37,
+                "end": 12.69,
+                "text": "IN."
+              },
+              {
+                "start": 13.01,
+                "end": 13.49,
+                "text": "SO I PUT"
+              },
+              {
+                "start": 13.49,
+                "end": 14.03,
+                "text": "A BULLET IN"
+              },
+              {
+                "start": 14.03,
+                "end": 14.63,
+                "text": "MY MOUTH AND"
+              },
+              {
+                "start": 14.63,
+                "end": 15.15,
+                "text": "THE OTHER GUY"
+              },
+              {
+                "start": 15.15,
+                "end": 16.09,
+                "text": "SPIT IT OUT."
+              },
+              {
+                "start": 16.69,
+                "end": 17.47,
+                "text": "LIKE BRO,"
+              },
+              {
+                "start": 17.85,
+                "end": 19.51,
+                "text": "THESE SCENES YOU"
+              },
+              {
+                "start": 19.51,
+                "end": 20.29,
+                "text": "MAKE ME FEEL"
+              },
+              {
+                "start": 20.29,
+                "end": 20.37,
+                "text": "LIKE,"
+              },
+              {
+                "start": 20.37,
+                "end": 20.99,
+                "text": "OH MY GOD."
+              },
+              {
+                "start": 21.09,
+                "end": 21.29,
+                "text": "LIKE,"
+              },
+              {
+                "start": 21.67,
+                "end": 22.55,
+                "text": "HIM SAYING THAT"
+              },
+              {
+                "start": 22.55,
+                "end": 23.01,
+                "text": "MADE ME AFRAID"
+              },
+              {
+                "start": 23.01,
+                "end": 23.55,
+                "text": "OF HULK LIKE"
+              },
+              {
+                "start": 23.55,
+                "end": 23.89,
+                "text": "YO."
+              },
+              {
+                "start": 25.01,
+                "end": 25.95,
+                "text": "CHILL LIKE I"
+              },
+              {
+                "start": 25.95,
+                "end": 26.19,
+                "text": "DID."
+              },
+              {
+                "start": 26.43,
+                "end": 26.89,
+                "text": "I GUESS YOUR"
+              },
+              {
+                "start": 26.89,
+                "end": 27.49,
+                "text": "LITTLE ANGRY ASS"
+              },
+              {
+                "start": 27.49,
+                "end": 28.03,
+                "text": "OVER THERE."
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited, subtitles are correctly placed and accurate to the audio, hook banner is clear, and the content flows well from start to finish."
+        },
+        "F-Yj2vqjMw8_970_996": {
+          "status": "pending_approval",
+          "drive_file_id": "1QWGOLewpnT8ZT0a4J6IH_JKZ89OjH6pt",
+          "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+          "score": 95,
+          "comment_prompt": "Was Cap right about Tony in this scene?",
+          "meta": {
+            "title": "YourRAGE: The Coldest Line in MCU History #Shorts",
+            "description": "YourRAGE: The Coldest Line in MCU History \u2014 Breaking down one of the most savage and iconic confrontations between Tony Stark and Captain America.\n\nWas Cap right about Tony in this scene?\n\n#YourRAGE #ironman #shorts\n\nSource: https://www.youtube.com/watch?v=F-Yj2vqjMw8",
+            "tags": [
+              "YourRAGE",
+              "iron man",
+              "captain america",
+              "avengers",
+              "mcu",
+              "robert downey jr",
+              "chris evans",
+              "movie scenes",
+              "best quotes"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #ironman #shorts"
+          },
+          "recipe": {
+            "start": 969.99,
+            "end": 995.56,
+            "hook_line": "You're not the guy!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.63,
+                "text": "BIG MAN AND"
+              },
+              {
+                "start": 0.63,
+                "end": 1.25,
+                "text": "A PSEUDO ARMOR."
+              },
+              {
+                "start": 2.81,
+                "end": 3.53,
+                "text": "TAKE THAT OFF."
+              },
+              {
+                "start": 3.65,
+                "end": 4.13,
+                "text": "WHAT ARE YOU"
+              },
+              {
+                "start": 4.13,
+                "end": 5.99,
+                "text": "GENIUS BILLIONAIRE PLAYBOY"
+              },
+              {
+                "start": 5.99,
+                "end": 6.77,
+                "text": "PHILANTHROPIST?"
+              },
+              {
+                "start": 7.39,
+                "end": 8.07,
+                "text": "I KNOW GUYS"
+              },
+              {
+                "start": 8.07,
+                "end": 8.57,
+                "text": "WITH NONE OF"
+              },
+              {
+                "start": 8.57,
+                "end": 9.33,
+                "text": "THAT WORTH 10"
+              },
+              {
+                "start": 9.33,
+                "end": 9.59,
+                "text": "YOU."
+              },
+              {
+                "start": 10.81,
+                "end": 11.49,
+                "text": "I'VE SEEN THE"
+              },
+              {
+                "start": 11.49,
+                "end": 11.67,
+                "text": "FOOTAGE."
+              },
+              {
+                "start": 12.07,
+                "end": 12.63,
+                "text": "THE ONLY THING"
+              },
+              {
+                "start": 12.63,
+                "end": 13.25,
+                "text": "YOU REALLY FIGHT"
+              },
+              {
+                "start": 13.25,
+                "end": 13.93,
+                "text": "FOR IS YOURSELF."
+              },
+              {
+                "start": 15.23,
+                "end": 15.59,
+                "text": "SWAG."
+              },
+              {
+                "start": 15.69,
+                "end": 15.89,
+                "text": "YOU'RE NOT THE"
+              },
+              {
+                "start": 15.89,
+                "end": 16.21,
+                "text": "GUY TO MAKE"
+              },
+              {
+                "start": 16.21,
+                "end": 17.07,
+                "text": "THE SACRIFICE PLAY."
+              },
+              {
+                "start": 17.61,
+                "end": 18.17,
+                "text": "TO LAY DOWN"
+              },
+              {
+                "start": 18.17,
+                "end": 18.71,
+                "text": "ON A WIRE"
+              },
+              {
+                "start": 18.71,
+                "end": 19.07,
+                "text": "AND LET THE"
+              },
+              {
+                "start": 19.07,
+                "end": 19.65,
+                "text": "OTHER GUY CRAWL"
+              },
+              {
+                "start": 19.65,
+                "end": 20.19,
+                "text": "OVER YOU."
+              },
+              {
+                "start": 20.35,
+                "end": 20.53,
+                "text": "I THINK."
+              },
+              {
+                "start": 20.75,
+                "end": 21.39,
+                "text": "AND THAT'S SO"
+              },
+              {
+                "start": 21.39,
+                "end": 21.61,
+                "text": "GOOD."
+              },
+              {
+                "start": 21.75,
+                "end": 22.35,
+                "text": "CAUSE HE ENDED"
+              },
+              {
+                "start": 22.35,
+                "end": 22.83,
+                "text": "UP BEING THE"
+              },
+              {
+                "start": 22.83,
+                "end": 23.97,
+                "text": "ONE TO SAVE"
+              },
+              {
+                "start": 23.97,
+                "end": 24.15,
+                "text": "IT."
+              },
+              {
+                "start": 24.29,
+                "end": 24.93,
+                "text": "LIKE THAT'S SO"
+              },
+              {
+                "start": 24.93,
+                "end": 25.27,
+                "text": "GOOD."
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited with correct subtitles, clear hook banner, proper framing, and complete narrative flow."
+        }
+      },
+      "candidates": [
+        {
+          "start": 580.5,
+          "end": 620.49,
+          "score": 96,
+          "title": "Why Marvel Multiverse Deaths Don't Matter Anymore",
+          "hook_line": "Multiverse shit ruins character deaths",
+          "description": "A deep dive into why bringing back dead characters ruins the emotional stakes.",
+          "comment_prompt": "Does the multiverse ruin death in movies?",
+          "hashtags": [
+            "#shorts",
+            "#multiverse",
+            "#ironman",
+            "#endgame"
+          ],
+          "tags": [
+            "iron man",
+            "tony stark",
+            "multiverse",
+            "death",
+            "stakes",
+            "storytelling",
+            "avengers endgame",
+            "rant"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 1060.81,
+          "end": 1089.36,
+          "score": 96,
+          "title": "Bruce Banner's Darkest MCU Confession",
+          "hook_line": "The other guy spit it out!",
+          "description": "Bruce Banner dropping one of the most genuinely terrifying and hard-hitting lines in superhero movie history.",
+          "comment_prompt": "What's the scariest power in the MCU?",
+          "hashtags": [
+            "#shorts",
+            "#hulk",
+            "#brucebanner",
+            "#mcu"
+          ],
+          "tags": [
+            "bruce banner",
+            "hulk",
+            "avengers",
+            "mark ruffalo",
+            "mcu",
+            "marvel",
+            "scariest scenes",
+            "movie clips"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 969.99,
+          "end": 995.56,
+          "score": 95,
+          "title": "The Coldest Line in MCU History",
+          "hook_line": "You're not the guy!",
+          "description": "Breaking down one of the most savage and iconic confrontations between Tony Stark and Captain America.",
+          "comment_prompt": "Was Cap right about Tony in this scene?",
+          "hashtags": [
+            "#shorts",
+            "#ironman",
+            "#captainamerica",
+            "#marvel"
+          ],
+          "tags": [
+            "iron man",
+            "captain america",
+            "avengers",
+            "mcu",
+            "robert downey jr",
+            "chris evans",
+            "movie scenes",
+            "best quotes"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 176.29,
+          "end": 206.59,
+          "score": 94,
+          "title": "They Cut A WHOLE HOUR From Marvel Doomsday",
+          "hook_line": "You're cutting out a whole hour",
+          "description": "Exposing the crazy runtime cuts made to the theatrical version of Avengers Doomsday.",
+          "comment_prompt": "Would you watch a 4-hour extended cut?",
+          "hashtags": [
+            "#shorts",
+            "#avengersdoomsday",
+            "#disneyplus",
+            "#filmtok"
+          ],
+          "tags": [
+            "extended cut",
+            "runtime",
+            "loki",
+            "directors cut",
+            "theaters",
+            "disney",
+            "marvel news",
+            "fil filmmaking"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 1010.18,
+          "end": 1037.26,
+          "score": 94,
+          "title": "When Avengers Argued Like Real People",
+          "hook_line": "You're a laboratory experiment!",
+          "description": "Looking back at the legendary Helicarrier argument where nobody held back their punches.",
+          "comment_prompt": "Who won this argument, Cap or Tony?",
+          "hashtags": [
+            "#shorts",
+            "#avengers",
+            "#mcu",
+            "#marvelstudios"
+          ],
+          "tags": [
+            "avengers",
+            "marvel",
+            "mcu",
+            "arguments",
+            "iron man",
+            "hulk",
+            "thor",
+            "movie moments"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 787.76,
+          "end": 814.08,
+          "score": 93,
+          "title": "Thunderbolts Characters Ruined This Movie",
+          "hook_line": "I got so mad at Thunderbolts",
+          "description": "Ranting about annoying characters stealing screen time from actual heavy hitters.",
+          "comment_prompt": "Which characters did you hate seeing on screen?",
+          "hashtags": [
+            "#shorts",
+            "#thunderboltss",
+            "#rant",
+            "#mcu"
+          ],
+          "tags": [
+            "thunderbolts",
+            "captain america",
+            "rant",
+            "funny moments",
+            "streamer",
+            "react",
+            "opinion",
+            "geek"
+          ],
+          "category": "comedy"
+        }
+      ]
     }
   },
   "used_slots": [
