@@ -96,8 +96,703 @@
       ]
     },
     "WJmOQ-WtJWs": {
-      "status": "in_progress",
-      "clips": {},
+      "status": "completed",
+      "clips": {
+        "WJmOQ-WtJWs_1256_1296": {
+          "status": "pending_approval",
+          "drive_file_id": "18zhVALxcWt_IJJU7vS42LVzY99svA_yT",
+          "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+          "score": 95,
+          "comment_prompt": "Where do you rank Kobe all-time?",
+          "meta": {
+            "title": "YourRAGE: The Kobe Bryant Dilemma #Shorts",
+            "description": "YourRAGE: The Kobe Bryant Dilemma \u2014 Exploring Kobe Bryant's massive cultural legacy and the origin of shouting his name into trash cans.\n\nWhere do you rank Kobe all-time?\n\n#YourRAGE #kobebryant #shorts\n\nSource: https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+            "tags": [
+              "YourRAGE",
+              "kobe bryant",
+              "basketball",
+              "nba",
+              "mamba mentality",
+              "sports history",
+              "legend",
+              "culture",
+              "michael jordan"
+            ],
+            "category_id": "17",
+            "hashtag_line": "#YourRAGE #kobebryant #shorts"
+          },
+          "recipe": {
+            "start": 1256.75,
+            "end": 1295.03,
+            "hook_line": "The Kobe Bryant dilemma",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.13,
+                "end": 1.13,
+                "text": "KOBE BRYANT IS"
+              },
+              {
+                "start": 1.13,
+                "end": 2.05,
+                "text": "THE MOST IMPORTANT"
+              },
+              {
+                "start": 2.05,
+                "end": 3.03,
+                "text": "CULTURAL FIGURE IN"
+              },
+              {
+                "start": 3.03,
+                "end": 4.33,
+                "text": "BASKETBALL SINCE MICHAEL"
+              },
+              {
+                "start": 4.33,
+                "end": 4.69,
+                "text": "JORDAN."
+              },
+              {
+                "start": 4.79,
+                "end": 5.89,
+                "text": "DON'T LET BLEACHER"
+              },
+              {
+                "start": 5.89,
+                "end": 6.85,
+                "text": "REPORT FOOL YOU."
+              },
+              {
+                "start": 6.99,
+                "end": 8.43,
+                "text": "HE IS 110"
+              },
+              {
+                "start": 8.43,
+                "end": 10.53,
+                "text": ",000 % ON"
+              },
+              {
+                "start": 10.53,
+                "end": 11.25,
+                "text": "TOP 10 ALL"
+              },
+              {
+                "start": 11.25,
+                "end": 11.81,
+                "text": "-TIME GRADE."
+              },
+              {
+                "start": 12.23,
+                "end": 13.13,
+                "text": "SOMEWHERE AROUND THE"
+              },
+              {
+                "start": 13.13,
+                "end": 14.77,
+                "text": "5 -7 RANGE,"
+              },
+              {
+                "start": 15.03,
+                "end": 15.27,
+                "text": "I THINK..."
+              },
+              {
+                "start": 15.27,
+                "end": 15.89,
+                "text": "I LOVE ON"
+              },
+              {
+                "start": 15.89,
+                "end": 16.09,
+                "text": "THE EDGE."
+              },
+              {
+                "start": 16.69,
+                "end": 17.75,
+                "text": "HIGHER AND I"
+              },
+              {
+                "start": 17.75,
+                "end": 18.29,
+                "text": "THINK YOU'D BE"
+              },
+              {
+                "start": 18.29,
+                "end": 19.45,
+                "text": "LETTING NOSTALGIA JUST"
+              },
+              {
+                "start": 19.45,
+                "end": 20.55,
+                "text": "CLOUD YOUR EYES"
+              },
+              {
+                "start": 20.55,
+                "end": 21.97,
+                "text": "JUST A LITTLE"
+              },
+              {
+                "start": 21.97,
+                "end": 22.29,
+                "text": "BIT."
+              },
+              {
+                "start": 22.29,
+                "end": 23.13,
+                "text": "NONETHELESS,"
+              },
+              {
+                "start": 23.41,
+                "end": 24.29,
+                "text": "HIS INFLUENCE IS"
+              },
+              {
+                "start": 24.29,
+                "end": 25.23,
+                "text": "SO STRONG THAT"
+              },
+              {
+                "start": 25.23,
+                "end": 26.17,
+                "text": "EVEN TODAY,"
+              },
+              {
+                "start": 26.61,
+                "end": 27.01,
+                "text": "WHEN I SEE"
+              },
+              {
+                "start": 27.01,
+                "end": 27.89,
+                "text": "KIDS SHOOTING TRASH"
+              },
+              {
+                "start": 27.89,
+                "end": 28.49,
+                "text": "INTO THE GARBAGE"
+              },
+              {
+                "start": 28.49,
+                "end": 28.75,
+                "text": "CAN,"
+              },
+              {
+                "start": 29.23,
+                "end": 29.97,
+                "text": "THEY STILL SAY"
+              },
+              {
+                "start": 29.97,
+                "end": 30.29,
+                "text": "KOBE."
+              },
+              {
+                "start": 30.81,
+                "end": 31.53,
+                "text": "THAT'S A BAT."
+              },
+              {
+                "start": 31.91,
+                "end": 32.35,
+                "text": "THANK YOU DARLING."
+              },
+              {
+                "start": 32.57,
+                "end": 34.15,
+                "text": "AND IF IT"
+              },
+              {
+                "start": 34.15,
+                "end": 34.63,
+                "text": "HAS A F***"
+              },
+              {
+                "start": 34.63,
+                "end": 35.23,
+                "text": "UP ORIGIN,"
+              },
+              {
+                "start": 35.71,
+                "end": 36.33,
+                "text": "WE'LL GET TO"
+              },
+              {
+                "start": 36.33,
+                "end": 36.67,
+                "text": "THAT IN A"
+              },
+              {
+                "start": 36.67,
+                "end": 37.51,
+                "text": "LITTLE BIT."
+              },
+              {
+                "start": 37.73,
+                "end": 38.05,
+                "text": "KOBE!"
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited, hook banner is clean, subtitles are correctly positioned and timed without major typos, and the video flows naturally from start to finish."
+        },
+        "WJmOQ-WtJWs_2456_2494": {
+          "status": "pending_approval",
+          "drive_file_id": "1jBYxbAzuDngzzf087PY8KPjAfSjK1xMh",
+          "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+          "score": 95,
+          "comment_prompt": "Have you ever dealt with a real narcissist?",
+          "meta": {
+            "title": "YourRAGE: How To Spot A Real Narcissist #Shorts",
+            "description": "YourRAGE: How To Spot A Real Narcissist \u2014 Breaking down what clinically diagnosed narcissism actually looks like behind closed doors.\n\nHave you ever dealt with a real narcissist?\n\n#YourRAGE #psychology #shorts\n\nSource: https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+            "tags": [
+              "YourRAGE",
+              "psychology",
+              "narcissism",
+              "mental health",
+              "behavior"
+            ],
+            "category_id": "27",
+            "hashtag_line": "#YourRAGE #psychology #shorts"
+          },
+          "recipe": {
+            "start": 2455.7,
+            "end": 2494.61,
+            "hook_line": "How do you spot them?",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.38,
+                "text": "HOW DO YOU"
+              },
+              {
+                "start": 0.38,
+                "end": 1.1,
+                "text": "GET A NARCISSIST"
+              },
+              {
+                "start": 1.1,
+                "end": 2.04,
+                "text": "TO SEE THAT"
+              },
+              {
+                "start": 2.04,
+                "end": 2.76,
+                "text": "THEY'RE A NARCISSIST"
+              },
+              {
+                "start": 4.32,
+                "end": 5.62,
+                "text": "BECAUSE NARCISSISTS TRULY"
+              },
+              {
+                "start": 5.62,
+                "end": 6.36,
+                "text": "DON'T EVEN BELIEVE"
+              },
+              {
+                "start": 6.36,
+                "end": 6.84,
+                "text": "THAT THEY ARE"
+              },
+              {
+                "start": 6.84,
+                "end": 7.02,
+                "text": "ONE."
+              },
+              {
+                "start": 7.26,
+                "end": 7.92,
+                "text": "THEY ARE LIKE"
+              },
+              {
+                "start": 7.92,
+                "end": 8.9,
+                "text": "THAT BLINDED TO"
+              },
+              {
+                "start": 8.9,
+                "end": 9.32,
+                "text": "THEIR OWN"
+              },
+              {
+                "start": 9.94,
+                "end": 10.54,
+                "text": "LIKE I'M TALKING"
+              },
+              {
+                "start": 10.54,
+                "end": 11.28,
+                "text": "ABOUT REAL LIKE"
+              },
+              {
+                "start": 11.86,
+                "end": 12.58,
+                "text": "NARCISSISM WE TALKING"
+              },
+              {
+                "start": 12.58,
+                "end": 13.52,
+                "text": "PSYCHOLOGY NOT JUST"
+              },
+              {
+                "start": 13.52,
+                "end": 13.94,
+                "text": "OH MY GOD."
+              },
+              {
+                "start": 13.94,
+                "end": 14.56,
+                "text": "YOU'RE NARCISSISTS."
+              },
+              {
+                "start": 14.62,
+                "end": 15.02,
+                "text": "YOU LOVE YOURSELF."
+              },
+              {
+                "start": 15.26,
+                "end": 15.78,
+                "text": "YOU TALK BUT"
+              },
+              {
+                "start": 15.78,
+                "end": 16.58,
+                "text": "IT'S LIKE A"
+              },
+              {
+                "start": 16.58,
+                "end": 18.54,
+                "text": "REAL CLINICALLY DIAGNOSED"
+              },
+              {
+                "start": 18.54,
+                "end": 19.76,
+                "text": "LIKE HOW DOES"
+              },
+              {
+                "start": 19.76,
+                "end": 20.5,
+                "text": "ONE GET ONE"
+              },
+              {
+                "start": 20.5,
+                "end": 20.92,
+                "text": "TO SEE THAT"
+              },
+              {
+                "start": 20.92,
+                "end": 21.26,
+                "text": "SHIT?"
+              },
+              {
+                "start": 22.32,
+                "end": 23.38,
+                "text": "THAT WHAT LIKE"
+              },
+              {
+                "start": 23.38,
+                "end": 24.06,
+                "text": "THERE'S NO WAY"
+              },
+              {
+                "start": 24.06,
+                "end": 24.84,
+                "text": "I'D CRY TO"
+              },
+              {
+                "start": 24.84,
+                "end": 25.52,
+                "text": "YOU EVERY DAY"
+              },
+              {
+                "start": 27.1,
+                "end": 27.84,
+                "text": "I'VE DEALT WITH"
+              },
+              {
+                "start": 27.84,
+                "end": 28.86,
+                "text": "LIKE REAL NARCISSISTS"
+              },
+              {
+                "start": 28.86,
+                "end": 29.42,
+                "text": "AND IT'S NOT"
+              },
+              {
+                "start": 29.42,
+                "end": 30.02,
+                "text": "LIKE A REAL"
+              },
+              {
+                "start": 30.02,
+                "end": 30.36,
+                "text": "NARCISSIST."
+              },
+              {
+                "start": 30.64,
+                "end": 31.18,
+                "text": "AIN'T REALLY LIKE"
+              },
+              {
+                "start": 31.18,
+                "end": 31.9,
+                "text": "THE STANDARD THEY"
+              },
+              {
+                "start": 31.9,
+                "end": 32.4,
+                "text": "LOOK AT THEMSELVES"
+              },
+              {
+                "start": 32.4,
+                "end": 32.96,
+                "text": "IN THE MIRROR"
+              },
+              {
+                "start": 32.96,
+                "end": 33.2,
+                "text": "EVERY DAY."
+              },
+              {
+                "start": 33.26,
+                "end": 33.52,
+                "text": "THEY THINK THEY'RE"
+              },
+              {
+                "start": 33.52,
+                "end": 33.84,
+                "text": "SO PRETTY."
+              },
+              {
+                "start": 33.9,
+                "end": 34.68,
+                "text": "THAT'S NOT EVEN"
+              },
+              {
+                "start": 34.68,
+                "end": 35.22,
+                "text": "REALLY WHAT A"
+              },
+              {
+                "start": 35.22,
+                "end": 36.36,
+                "text": "FUCKING NARCISSIST IS"
+              },
+              {
+                "start": 36.36,
+                "end": 36.44,
+                "text": "FOR"
+              },
+              {
+                "start": 37.5,
+                "end": 38.8,
+                "text": "IT'S LIKE IMPOSSIBLE"
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear, and the audio/video sync is accurate."
+        },
+        "WJmOQ-WtJWs_3456_3488": {
+          "status": "pending_approval",
+          "drive_file_id": "1aDijOcBdji3eGrFoYippyzQncOhifgEw",
+          "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+          "score": 95,
+          "comment_prompt": "Why is chat always bringing up wild theories?",
+          "meta": {
+            "title": "YourRAGE: Chat Brings Up The Wildest Conspiracy Theories #Shorts",
+            "description": "YourRAGE: Chat Brings Up The Wildest Conspiracy Theories \u2014 The chat completely derails the deep psychology talk with the most unhinged conspiracy question ever.\n\nWhy is chat always bringing up wild theories?\n\n#YourRAGE #funny #shorts\n\nSource: https://www.youtube.com/watch?v=WJmOQ-WtJWs",
+            "tags": [
+              "YourRAGE",
+              "funny chat",
+              "twitch streamer",
+              "conspiracy",
+              "comedy",
+              "chat roasts",
+              "funny moments"
+            ],
+            "category_id": "23",
+            "hashtag_line": "#YourRAGE #funny #shorts"
+          },
+          "recipe": {
+            "start": 3456.78,
+            "end": 3488.5,
+            "hook_line": "Did you send the black trucks?",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.13,
+                "end": 0.99,
+                "text": "THAT'S NOT GONNA"
+              },
+              {
+                "start": 0.99,
+                "end": 1.49,
+                "text": "GO TO JAIL"
+              },
+              {
+                "start": 1.49,
+                "end": 2.21,
+                "text": "FOR RAPING A"
+              },
+              {
+                "start": 2.21,
+                "end": 2.95,
+                "text": "BUNCH OF PEOPLE"
+              },
+              {
+                "start": 2.95,
+                "end": 5.27,
+                "text": "WAIT A MINUTE"
+              },
+              {
+                "start": 5.27,
+                "end": 6.97,
+                "text": "THIS REMINDS ME"
+              },
+              {
+                "start": 6.97,
+                "end": 7.95,
+                "text": "WHAT HAPPENED TO"
+              },
+              {
+                "start": 7.95,
+                "end": 8.53,
+                "text": "THE LADY WHO"
+              },
+              {
+                "start": 8.53,
+                "end": 9.49,
+                "text": "EXPOSED YOU FOR"
+              },
+              {
+                "start": 9.49,
+                "end": 10.35,
+                "text": "BEING FIVE YEAR"
+              },
+              {
+                "start": 10.35,
+                "end": 11.65,
+                "text": "FOREIGN DID YOU"
+              },
+              {
+                "start": 11.65,
+                "end": 12.29,
+                "text": "SEND THE BLACK"
+              },
+              {
+                "start": 12.29,
+                "end": 12.87,
+                "text": "TRUCKS?"
+              },
+              {
+                "start": 13.61,
+                "end": 13.79,
+                "text": "HUDGE?"
+              },
+              {
+                "start": 14.09,
+                "end": 15.07,
+                "text": "DID YOU SEND"
+              },
+              {
+                "start": 15.07,
+                "end": 16.21,
+                "text": "HOSE A DID"
+              },
+              {
+                "start": 16.21,
+                "end": 16.81,
+                "text": "YOU GIVE HER"
+              },
+              {
+                "start": 16.81,
+                "end": 17.71,
+                "text": "THE GORG TREATMENT?"
+              },
+              {
+                "start": 18.47,
+                "end": 18.59,
+                "text": "HUH?"
+              },
+              {
+                "start": 19.69,
+                "end": 19.99,
+                "text": "WHY DO YOU"
+              },
+              {
+                "start": 19.99,
+                "end": 20.63,
+                "text": "REMEMBER THAT?"
+              },
+              {
+                "start": 21.57,
+                "end": 22.33,
+                "text": "WHY DO YOU"
+              },
+              {
+                "start": 22.33,
+                "end": 23.15,
+                "text": "REMEMBER THAT YOU"
+              },
+              {
+                "start": 23.15,
+                "end": 24.09,
+                "text": "FUCKING WEIRDO?"
+              },
+              {
+                "start": 24.65,
+                "end": 25.39,
+                "text": "YO BAND THAT"
+              },
+              {
+                "start": 25.39,
+                "end": 25.81,
+                "text": "GUY HOW?"
+              },
+              {
+                "start": 25.97,
+                "end": 26.59,
+                "text": "UH HUH SHALL"
+              },
+              {
+                "start": 26.59,
+                "end": 26.85,
+                "text": "WE?"
+              },
+              {
+                "start": 27.75,
+                "end": 29.07,
+                "text": "FUCKING FREAK ASS"
+              },
+              {
+                "start": 29.07,
+                "end": 29.31,
+                "text": "NIGGA"
+              },
+              {
+                "start": 30.23,
+                "end": 30.95,
+                "text": "HOW ABOUT WE"
+              },
+              {
+                "start": 30.95,
+                "end": 31.59,
+                "text": "BAND THAT GUY?"
+              }
+            ]
+          },
+          "qc_reason": "Subtitles are accurate and placed in the safe zone, hook banner is clear, and video flows well without interruption."
+        }
+      },
       "candidates": [
         {
           "start": 1256.75,
@@ -180,5 +875,5 @@
   ],
   "last_update_id": 0,
   "awaiting_edit_clip": null,
-  "drive_folder_id": null
+  "drive_folder_id": "1u3GK0KpGdrdjfXYW1Jni4sAI5H1Z0tEG"
 }
