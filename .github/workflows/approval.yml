@@ -21,7 +21,7 @@ on:
         type: string
 
 concurrency:
-  group: clip-bot-state
+  group: clip-approval-${{ inputs.clip_id || github.run_id }}
   cancel-in-progress: false
 
 permissions:
