@@ -177,5 +177,8 @@
   "used_slots": [
     "2026-12-25T06:00:00Z",
     "2026-12-25T11:00:00Z"
-  ]
+  ],
+  "last_update_id": 0,
+  "awaiting_edit_clip": null,
+  "drive_folder_id": null
 }
