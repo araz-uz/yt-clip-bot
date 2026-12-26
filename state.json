@@ -99,8 +99,8 @@
       "status": "completed",
       "clips": {
         "WJmOQ-WtJWs_1256_1296": {
-          "status": "pending_approval",
-          "drive_file_id": "18zhVALxcWt_IJJU7vS42LVzY99svA_yT",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
           "score": 95,
           "comment_prompt": "Where do you rank Kobe all-time?",
@@ -336,11 +336,13 @@
               }
             ]
           },
-          "qc_reason": "The short is well-edited, hook banner is clean, subtitles are correctly positioned and timed without major typos, and the video flows naturally from start to finish."
+          "qc_reason": "The short is well-edited, hook banner is clean, subtitles are correctly positioned and timed without major typos, and the video flows naturally from start to finish.",
+          "youtube_id": "1nNVQ2kpaLc",
+          "publish_at": "2026-12-27T06:00:00Z"
         },
         "WJmOQ-WtJWs_2456_2494": {
-          "status": "pending_approval",
-          "drive_file_id": "1jBYxbAzuDngzzf087PY8KPjAfSjK1xMh",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
           "score": 95,
           "comment_prompt": "Have you ever dealt with a real narcissist?",
@@ -597,7 +599,9 @@
               }
             ]
           },
-          "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear, and the audio/video sync is accurate."
+          "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear, and the audio/video sync is accurate.",
+          "youtube_id": "7SO0I2mG-Q4",
+          "publish_at": "2026-12-27T11:00:00Z"
         },
         "WJmOQ-WtJWs_3456_3488": {
           "status": "uploaded",
@@ -874,9 +878,11 @@
   "used_slots": [
     "2026-12-25T06:00:00Z",
     "2026-12-25T11:00:00Z",
-    "2026-12-26T16:00:00Z"
+    "2026-12-26T16:00:00Z",
+    "2026-12-27T06:00:00Z",
+    "2026-12-27T11:00:00Z"
   ],
-  "last_update_id": 177033973,
+  "last_update_id": 177033975,
   "awaiting_edit_clip": null,
   "drive_folder_id": "1u3GK0KpGdrdjfXYW1Jni4sAI5H1Z0tEG"
 }
