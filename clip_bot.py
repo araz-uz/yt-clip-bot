@@ -267,11 +267,19 @@ def load_state():
     return state
 
 
-def save_state(state):
-    tmp_path = f"{STATE_FILE}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2)
-    os.replace(tmp_path, STATE_FILE)
+def commit_state_now(message="Update state.json [skip ci]"):
+    """Commit and push state.json immediately so instant Telegram buttons find the clip."""
+    try:
+        subprocess.run(["git", "config", "user.name", "github-actions[bot]"], check=False)
+        subprocess.run(["git", "config", "user.email", "github-actions[bot]@users.noreply.github.com"], check=False)
+        subprocess.run(["git", "add", STATE_FILE], check=False)
+        diff = subprocess.run(["git", "diff", "--cached", "--quiet"])
+        if diff.returncode != 0:
+            subprocess.run(["git", "commit", "-m", message], check=False)
+            subprocess.run(["git", "pull", "--rebase", "origin", "main"], check=False)
+            subprocess.run(["git", "push"], check=False)
+    except Exception as e:
+        print(f"Live state commit skipped: {e}")
 
 
 def get_channel_ids():
@@ -1887,6 +1895,10 @@ def main():
                     f"AI QC: {qc['reason'][:120]}\n"
                     f"Tags: {meta['hashtag_line']}"
                 )
+
+                save_state(state)
+                commit_state_now(f"Stage clip {clip_key} [skip ci]")
+                
                 send_telegram_video_review(clip_key, out_name, caption)
                 approved_count += 1
 
