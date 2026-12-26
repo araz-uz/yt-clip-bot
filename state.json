@@ -878,8 +878,8 @@
       "status": "completed",
       "clips": {
         "F-Yj2vqjMw8_580_620": {
-          "status": "pending_approval",
-          "drive_file_id": "1VKUNIMQieWvn5mYxLE8o017gvrM6K21x",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
           "score": 96,
           "comment_prompt": "Does the multiverse ruin death in movies?",
@@ -1170,7 +1170,9 @@
               }
             ]
           },
-          "qc_reason": "The short has a strong narrative hook and clear payoff expressing frustration with multiverse tropes in media, the subtitles are formatted well and timed accurately without typos, the hook banner is clear and properly positioned, and the layout mode makes good use of the vertical space."
+          "qc_reason": "The short has a strong narrative hook and clear payoff expressing frustration with multiverse tropes in media, the subtitles are formatted well and timed accurately without typos, the hook banner is clear and properly positioned, and the layout mode makes good use of the vertical space.",
+          "youtube_id": "e8xpB0nercc",
+          "publish_at": "2026-12-28T06:00:00Z"
         },
         "F-Yj2vqjMw8_1060_1090": {
           "status": "pending_approval",
@@ -1736,7 +1738,8 @@
     "2026-12-26T16:00:00Z",
     "2026-12-27T06:00:00Z",
     "2026-12-27T11:00:00Z",
-    "2026-12-27T16:00:00Z"
+    "2026-12-27T16:00:00Z",
+    "2026-12-28T06:00:00Z"
   ],
   "last_update_id": 177033975,
   "awaiting_edit_clip": null,
