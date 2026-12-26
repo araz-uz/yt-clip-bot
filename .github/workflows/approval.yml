@@ -1,11 +1,25 @@
 name: Telegram Approval Check
 
 on:
-  schedule:
-    - cron: "*/15 * * * *"
   workflow_dispatch:
+    inputs:
+      action:
+        description: "approve | decline | edit"
+        required: false
+        type: string
+      clip_id:
+        description: "Clip identifier"
+        required: false
+        type: string
+      chat_id:
+        description: "Telegram chat ID"
+        required: false
+        type: string
+      message_id:
+        description: "Telegram message ID"
+        required: false
+        type: string
 
-# Prevents approval.yml and your main clip workflow from overwriting state.json at the same time
 concurrency:
   group: clip-bot-state
   cancel-in-progress: false
@@ -58,6 +72,10 @@ jobs:
           YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TG_ACTION: ${{ inputs.action }}
+          TG_CLIP_ID: ${{ inputs.clip_id }}
+          TG_CHAT_ID: ${{ inputs.chat_id }}
+          TG_MESSAGE_ID: ${{ inputs.message_id }}
         run: python -u clip_bot.py --check-approvals
 
       - name: Commit updated state.json
