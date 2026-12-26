@@ -1368,8 +1368,8 @@
           "qc_reason": "The short is well-edited, subtitles are correctly placed and accurate to the audio, hook banner is clear, and the content flows well from start to finish."
         },
         "F-Yj2vqjMw8_970_996": {
-          "status": "pending_approval",
-          "drive_file_id": "1QWGOLewpnT8ZT0a4J6IH_JKZ89OjH6pt",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
           "score": 95,
           "comment_prompt": "Was Cap right about Tony in this scene?",
@@ -1565,7 +1565,9 @@
               }
             ]
           },
-          "qc_reason": "The short is well-edited with correct subtitles, clear hook banner, proper framing, and complete narrative flow."
+          "qc_reason": "The short is well-edited with correct subtitles, clear hook banner, proper framing, and complete narrative flow.",
+          "youtube_id": "rOG4pnG8Op4",
+          "publish_at": "2026-12-27T16:00:00Z"
         }
       },
       "candidates": [
@@ -1733,7 +1735,8 @@
     "2026-12-25T11:00:00Z",
     "2026-12-26T16:00:00Z",
     "2026-12-27T06:00:00Z",
-    "2026-12-27T11:00:00Z"
+    "2026-12-27T11:00:00Z",
+    "2026-12-27T16:00:00Z"
   ],
   "last_update_id": 177033975,
   "awaiting_edit_clip": null,
