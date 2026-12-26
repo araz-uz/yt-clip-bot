@@ -1175,8 +1175,8 @@
           "publish_at": "2026-12-28T06:00:00Z"
         },
         "F-Yj2vqjMw8_1060_1090": {
-          "status": "pending_approval",
-          "drive_file_id": "1U4JZsnvrB68FMDcgybybunnbAZqnQBwH",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=F-Yj2vqjMw8",
           "score": 96,
           "comment_prompt": "What's the scariest power in the MCU?",
@@ -1367,7 +1367,9 @@
               }
             ]
           },
-          "qc_reason": "The short is well-edited, subtitles are correctly placed and accurate to the audio, hook banner is clear, and the content flows well from start to finish."
+          "qc_reason": "The short is well-edited, subtitles are correctly placed and accurate to the audio, hook banner is clear, and the content flows well from start to finish.",
+          "youtube_id": "ZAm7aIz04pU",
+          "publish_at": "2026-12-28T11:00:00Z"
         },
         "F-Yj2vqjMw8_970_996": {
           "status": "uploaded",
@@ -1739,7 +1741,8 @@
     "2026-12-27T06:00:00Z",
     "2026-12-27T11:00:00Z",
     "2026-12-27T16:00:00Z",
-    "2026-12-28T06:00:00Z"
+    "2026-12-28T06:00:00Z",
+    "2026-12-28T11:00:00Z"
   ],
   "last_update_id": 177033975,
   "awaiting_edit_clip": null,
