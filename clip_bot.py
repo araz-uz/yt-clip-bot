@@ -9,6 +9,7 @@ import argparse
 import subprocess
 import urllib.request
 import urllib.parse
+import urllib.error
 from datetime import datetime, timedelta, timezone
 import whisper
 from google import genai
@@ -71,7 +72,7 @@ CHANNEL_CONFIG = {
 # ---------------------------------------------------------------------------
 # Notifications & Persistent State
 # ---------------------------------------------------------------------------
-def _telegram_api_json(method, payload):
+def _telegram_api_json(method, payload, retries=3, delay=2.0):
     token = os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         print("TELEGRAM_BOT_TOKEN not set; skipping Telegram call.")
@@ -84,12 +85,22 @@ def _telegram_api_json(method, payload):
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            return json.loads(resp.read().decode("utf-8"))
-    except Exception as e:
-        print(f"Telegram API error ({method}): {e}")
-        return None
+    for attempt in range(1, retries + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if method == "answerCallbackQuery" and e.code == 400:
+                return None
+            body = e.read().decode("utf-8", errors="ignore")
+            print(f"Telegram API HTTP {e.code} ({method}): {body}")
+            return None
+        except (urllib.error.URLError, ConnectionResetError, TimeoutError) as e:
+            if attempt < retries:
+                time.sleep(delay * attempt)
+                continue
+            print(f"Telegram API error ({method}) after {retries} attempts: {e}")
+            return None
 
 
 def send_telegram_alert(text, reply_markup=None):
@@ -109,6 +120,40 @@ def send_telegram_alert(text, reply_markup=None):
     if res and res.get("ok"):
         print("Telegram notification sent.")
     return res
+
+
+def update_status_button(chat_id, message_id, label):
+    """Replace the inline keyboard on a specific message with a single final status button."""
+    if not chat_id or not message_id:
+        return None
+    return _telegram_api_json("editMessageReplyMarkup", {
+        "chat_id": chat_id,
+        "message_id": int(message_id),
+        "reply_markup": {
+            "inline_keyboard": [[{"text": label, "callback_data": "noop"}]]
+        },
+    })
+
+
+def restore_three_buttons(chat_id, message_id, clip_key):
+    """Restore the original 3 buttons after an Edit completes."""
+    if not chat_id or not message_id:
+        return None
+    return _telegram_api_json("editMessageReplyMarkup", {
+        "chat_id": chat_id,
+        "message_id": int(message_id),
+        "reply_markup": {
+            "inline_keyboard": [
+                [
+                    {"text": "✅ Approve", "callback_data": f"approve:{clip_key}"},
+                    {"text": "❌ Decline", "callback_data": f"decline:{clip_key}"},
+                ],
+                [
+                    {"text": "✏️ Edit Video", "callback_data": f"edit:{clip_key}"},
+                ],
+            ]
+        },
+    })
 
 
 def send_telegram_video_review(clip_key, video_path, caption):
@@ -1406,13 +1451,13 @@ Return ONLY a valid JSON object containing the patch keys (no markdown):
 
 
 # ---------------------------------------------------------------------------
-# Stage 4: Async Telegram Approval Handler (--check-approvals)
+# Stage 4: Instant & Async Telegram Approval Handler (--check-approvals)
 # ---------------------------------------------------------------------------
 def _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state):
     drive_file_id = clip_data.get("drive_file_id")
     if not drive_file_id:
         send_telegram_alert(f"⚠️ Cannot upload {clip_key}: missing Google Drive file ID.")
-        return
+        raise RuntimeError(f"Missing Google Drive file ID for {clip_key}")
 
     local_mp4 = f"output_clips/{clip_key}_upload.mp4"
     local_srt = f"output_clips/{clip_key}_upload.srt"
@@ -1422,7 +1467,7 @@ def _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_sta
         publish_at = get_next_publish_slot(state)
         if not publish_at:
             send_telegram_alert("⚠️ No free Tashkent publish slot found in the next 30 days.")
-            return
+            raise RuntimeError("No free Tashkent publish slot available")
 
         meta = clip_data.get("meta", {})
         youtube_id = upload_to_youtube(
@@ -1479,7 +1524,7 @@ def _apply_feedback_and_rerender(state, drive, clip_key, clip_data, feedback_tex
     recipe = clip_data.get("recipe", {})
     if not source_url or not recipe:
         send_telegram_alert(f"⚠️ Missing source URL or recipe for {clip_key}; cannot re-render.")
-        return
+        raise RuntimeError(f"Missing source URL or recipe for {clip_key}")
 
     send_telegram_alert(f"🛠 Applying your edit to {clip_key} via Gemini...")
     patch = generate_edit_patch_from_feedback(recipe, feedback_text)
@@ -1534,6 +1579,45 @@ def _apply_feedback_and_rerender(state, drive, clip_key, clip_data, feedback_tex
                 os.remove(p)
 
 
+def _handle_button_action(state, youtube, drive, action, clip_key, chat_id=None, message_id=None):
+    """Execute approve / decline / edit and update the Telegram status button."""
+    _, vid_state, clip_data = find_clip_in_state(state, clip_key)
+    if not clip_data:
+        send_telegram_alert(f"⚠️ Clip {clip_key} not found in state.json.")
+        update_status_button(chat_id, message_id, "❌ Bot is crashed")
+        return
+
+    try:
+        if action == "approve":
+            state["awaiting_edit_clip"] = None
+            _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state)
+            update_status_button(chat_id, message_id, "✅ Published in YouTube")
+        elif action == "decline":
+            state["awaiting_edit_clip"] = None
+            old_drive_id = clip_data.get("drive_file_id")
+            if old_drive_id:
+                delete_from_drive(drive, old_drive_id)
+            clip_data["status"] = "rejected"
+            clip_data["drive_file_id"] = None
+            save_state(state)
+            update_status_button(chat_id, message_id, "🗑 Deleted")
+            send_telegram_alert(f"❌ Declined {clip_key} and cleaned up Drive staging.")
+        elif action == "edit":
+            state["awaiting_edit_clip"] = clip_key
+            save_state(state)
+            restore_three_buttons(chat_id, message_id, clip_key)
+            send_telegram_alert(
+                f"✏️ Editing {clip_key}\n"
+                f"What would you like to change? Reply directly in plain English "
+                f"(e.g. \"fix 'good hallows' to 'good halos', move subtitles up a bit, cut the last 2 seconds\")."
+            )
+    except Exception as e:
+        print(f"Bot crashed during {action} on {clip_key}: {e}")
+        update_status_button(chat_id, message_id, "❌ Bot is crashed")
+        send_telegram_alert(f"🚨 Bot crashed during {action} on {clip_key}: {type(e).__name__}: {e}")
+        raise
+
+
 def check_approvals():
     state = load_state()
     youtube = get_youtube_client()
@@ -1546,11 +1630,31 @@ def check_approvals():
                 print(f"Retrying queued upload for {clip_key}...")
                 _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state)
 
-    # 2. Poll Telegram getUpdates using saved offset
+    # 2. Instant webhook trigger via workflow_dispatch inputs (Cloudflare Worker)
+    tg_action = (os.environ.get("TG_ACTION") or "").strip().lower()
+    tg_clip_id = (os.environ.get("TG_CLIP_ID") or "").strip()
+    tg_chat_id = (os.environ.get("TG_CHAT_ID") or os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
+    tg_message_id = (os.environ.get("TG_MESSAGE_ID") or "").strip()
+
+    if tg_action in ("approve", "decline", "edit") and tg_clip_id:
+        print(f"Instant dispatch received: action={tg_action}, clip_id={tg_clip_id}")
+        _handle_button_action(
+            state,
+            youtube,
+            drive,
+            tg_action,
+            tg_clip_id,
+            chat_id=tg_chat_id or None,
+            message_id=tg_message_id or None,
+        )
+        save_state(state)
+        return
+
+    # 3. Fallback polling (for plain-English replies when webhook isn't used)
     offset = int(state.get("last_update_id", 0) or 0) + 1
     res = _telegram_api_json("getUpdates", {"offset": offset, "timeout": 1})
     if not res or not res.get("ok"):
-        print("No Telegram updates or API error.")
+        print("No Telegram updates or webhook is active.")
         return
 
     updates = res.get("result", [])
@@ -1564,11 +1668,11 @@ def check_approvals():
         if upd_id > state["last_update_id"]:
             state["last_update_id"] = upd_id
 
-        # Inline button clicks
         cb = upd.get("callback_query")
         if cb:
             cb_id = cb.get("id")
             from_chat = str(cb.get("message", {}).get("chat", {}).get("id", ""))
+            msg_id = cb.get("message", {}).get("message_id")
             if allowed_chat and from_chat != allowed_chat:
                 continue
             data = cb.get("data", "")
@@ -1577,34 +1681,9 @@ def check_approvals():
             if ":" not in data:
                 continue
             action, clip_key = data.split(":", 1)
-            _, vid_state, clip_data = find_clip_in_state(state, clip_key)
-            if not clip_data:
-                send_telegram_alert(f"⚠️ Clip {clip_key} not found in state.json.")
-                continue
-
-            if action == "approve":
-                state["awaiting_edit_clip"] = None
-                _approve_and_upload_clip(state, youtube, drive, clip_key, clip_data, vid_state)
-            elif action == "decline":
-                state["awaiting_edit_clip"] = None
-                old_drive_id = clip_data.get("drive_file_id")
-                if old_drive_id:
-                    delete_from_drive(drive, old_drive_id)
-                clip_data["status"] = "rejected"
-                clip_data["drive_file_id"] = None
-                save_state(state)
-                send_telegram_alert(f"❌ Declined {clip_key} and cleaned up Drive staging.")
-            elif action == "edit":
-                state["awaiting_edit_clip"] = clip_key
-                save_state(state)
-                send_telegram_alert(
-                    f"✏️ Editing {clip_key}\n"
-                    f"What would you like to change? Reply directly in plain English "
-                    f"(e.g. \"fix 'good hallows' to 'good halos', move subtitles up a bit, cut the last 2 seconds\")."
-                )
+            _handle_button_action(state, youtube, drive, action, clip_key, from_chat, msg_id)
             continue
 
-        # Plain-English reply when awaiting edit feedback
         msg = upd.get("message")
         if msg and state.get("awaiting_edit_clip"):
             from_chat = str(msg.get("chat", {}).get("id", ""))
