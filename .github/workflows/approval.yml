@@ -25,10 +25,22 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install dependencies
+      - name: Install FFmpeg
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
-          pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Python dependencies
+        run: |
+          pip install --upgrade pip
+          pip install -U \
+            yt-dlp \
+            bgutil-ytdlp-pot-provider==2.0.2 \
+            openai-whisper \
+            google-genai \
+            google-api-python-client \
+            google-auth-oauthlib \
+            opencv-python-headless
 
       - name: Write cookies if set
         env:
@@ -54,4 +66,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add state.json
           git diff --cached --quiet || git commit -m "Update state.json from Telegram approval"
+          git pull --rebase origin main || true
           git push
