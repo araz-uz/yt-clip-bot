@@ -600,8 +600,8 @@
           "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear, and the audio/video sync is accurate."
         },
         "WJmOQ-WtJWs_3456_3488": {
-          "status": "pending_approval",
-          "drive_file_id": "1aDijOcBdji3eGrFoYippyzQncOhifgEw",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=WJmOQ-WtJWs",
           "score": 95,
           "comment_prompt": "Why is chat always bringing up wild theories?",
@@ -790,7 +790,9 @@
               }
             ]
           },
-          "qc_reason": "Subtitles are accurate and placed in the safe zone, hook banner is clear, and video flows well without interruption."
+          "qc_reason": "Subtitles are accurate and placed in the safe zone, hook banner is clear, and video flows well without interruption.",
+          "youtube_id": "0sXPgED8TLs",
+          "publish_at": "2026-12-26T16:00:00Z"
         }
       },
       "candidates": [
@@ -871,9 +873,10 @@
   },
   "used_slots": [
     "2026-12-25T06:00:00Z",
-    "2026-12-25T11:00:00Z"
+    "2026-12-25T11:00:00Z",
+    "2026-12-26T16:00:00Z"
   ],
-  "last_update_id": 0,
+  "last_update_id": 177033973,
   "awaiting_edit_clip": null,
   "drive_folder_id": "1u3GK0KpGdrdjfXYW1Jni4sAI5H1Z0tEG"
 }
