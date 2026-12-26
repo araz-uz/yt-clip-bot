@@ -31,10 +31,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: Write cookies if set
-        if: ${{ secrets.YT_COOKIES != '' }}
         env:
           YT_COOKIES: ${{ secrets.YT_COOKIES }}
-        run: printf '%s' "$YT_COOKIES" > cookies.txt
+        run: |
+          if [ -n "$YT_COOKIES" ]; then
+            printf '%s\n' "$YT_COOKIES" > cookies.txt
+          fi
 
       - name: Check Telegram approvals & edits
         env:
