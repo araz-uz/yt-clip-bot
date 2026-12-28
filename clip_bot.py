@@ -266,6 +266,12 @@ def load_state():
                     state["videos"][vid] = {"status": "completed", "clips": {}}
     return state
 
+def save_state(state):
+    tmp_path = f"{STATE_FILE}.tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
+    os.replace(tmp_path, STATE_FILE)
+
 
 def commit_state_now(message="Update state.json [skip ci]"):
     """Commit and push state.json immediately so instant Telegram buttons find the clip."""
@@ -280,6 +286,7 @@ def commit_state_now(message="Update state.json [skip ci]"):
             subprocess.run(["git", "push"], check=False)
     except Exception as e:
         print(f"Live state commit skipped: {e}")
+
 
 
 def get_channel_ids():
