@@ -1967,6 +1967,263 @@
             ]
           },
           "qc_reason": "The rendered Short looks solid: hook banner is clear and untruncated at the top, yellow subtitles are well-positioned and accurate to the spoken audio within the safe zones, and the content flows naturally from start to finish."
+        },
+        "0SYl_V_3oLU_280_312": {
+          "status": "pending_approval",
+          "drive_file_id": "149mYSnFaCYRagwE82DqROvqWOywF2SXX",
+          "source_url": "https://www.youtube.com/watch?v=0SYl_V_3oLU",
+          "score": 94,
+          "comment_prompt": "How did your theater react to RDJ?",
+          "meta": {
+            "title": "YourRAGE: The Theater Erupted When RDJ Appeared #Shorts",
+            "description": "YourRAGE: The Theater Erupted When RDJ Appeared \u2014 Seeing Robert Downey Jr back on screen as Stark Solutions had the entire theater going wild.\n\nHow did your theater react to RDJ?\n\n#YourRAGE #rdj #shorts\n\nSource: https://www.youtube.com/watch?v=0SYl_V_3oLU",
+            "tags": [
+              "YourRAGE",
+              "rdj",
+              "tonystark",
+              "ironman",
+              "mcu",
+              "marvel",
+              "doomsday",
+              "reaction",
+              "theater",
+              "multiverse",
+              "cinema"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #rdj #shorts"
+          },
+          "recipe": {
+            "start": 280.63,
+            "end": 311.55,
+            "hook_line": "The theater erupted instantly!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.21,
+                "text": "WOW."
+              },
+              {
+                "start": 0.61,
+                "end": 1.09,
+                "text": "AT THE END"
+              },
+              {
+                "start": 1.09,
+                "end": 1.61,
+                "text": "OF THE MOVIE."
+              },
+              {
+                "start": 1.61,
+                "end": 2.81,
+                "text": "STARK INDUSTRY."
+              },
+              {
+                "start": 3.01,
+                "end": 3.09,
+                "text": "NO,"
+              },
+              {
+                "start": 3.15,
+                "end": 3.19,
+                "text": "NO,"
+              },
+              {
+                "start": 3.25,
+                "end": 3.73,
+                "text": "IT'S THAT STARK"
+              },
+              {
+                "start": 3.73,
+                "end": 5.67,
+                "text": "SOLUTIONS ON GOD."
+              },
+              {
+                "start": 5.79,
+                "end": 6.21,
+                "text": "I DID NOT"
+              },
+              {
+                "start": 6.21,
+                "end": 6.59,
+                "text": "THINK I WAS"
+              },
+              {
+                "start": 6.59,
+                "end": 6.99,
+                "text": "ABOUT TO SEE"
+              },
+              {
+                "start": 6.99,
+                "end": 7.69,
+                "text": "TONY STARK THERE"
+              },
+              {
+                "start": 7.69,
+                "end": 7.95,
+                "text": "BRO."
+              },
+              {
+                "start": 8.05,
+                "end": 8.73,
+                "text": "I DID NOT"
+              },
+              {
+                "start": 8.73,
+                "end": 9.33,
+                "text": "THINK I WAS"
+              },
+              {
+                "start": 9.33,
+                "end": 9.73,
+                "text": "ABOUT TO SEE"
+              },
+              {
+                "start": 9.73,
+                "end": 10.69,
+                "text": "TONY STARK FACE"
+              },
+              {
+                "start": 10.69,
+                "end": 10.99,
+                "text": "AGAIN,"
+              },
+              {
+                "start": 11.13,
+                "end": 11.75,
+                "text": "GANG IN THAT"
+              },
+              {
+                "start": 11.75,
+                "end": 12.55,
+                "text": "LIKE AN IRON,"
+              },
+              {
+                "start": 12.65,
+                "end": 14.07,
+                "text": "LIKE IRON MAN."
+              },
+              {
+                "start": 14.27,
+                "end": 14.85,
+                "text": "THE WAY THE"
+              },
+              {
+                "start": 14.85,
+                "end": 16.19,
+                "text": "THEATER ERUPTED DURING"
+              },
+              {
+                "start": 16.19,
+                "end": 16.49,
+                "text": "THAT."
+              },
+              {
+                "start": 17.29,
+                "end": 17.89,
+                "text": "AND LET ME"
+              },
+              {
+                "start": 17.89,
+                "end": 18.43,
+                "text": "TELL YOU,"
+              },
+              {
+                "start": 18.75,
+                "end": 20.09,
+                "text": "I WAS CONFLICTED."
+              },
+              {
+                "start": 20.19,
+                "end": 21.25,
+                "text": "I WASN'T ONE"
+              },
+              {
+                "start": 21.25,
+                "end": 21.67,
+                "text": "OF THE PEOPLE."
+              },
+              {
+                "start": 21.77,
+                "end": 22.05,
+                "text": "WHOA."
+              },
+              {
+                "start": 22.29,
+                "end": 22.69,
+                "text": "I WAS LIKE,"
+              },
+              {
+                "start": 22.87,
+                "end": 23.97,
+                "text": "ALMOST LIKE,"
+              },
+              {
+                "start": 24.17,
+                "end": 24.47,
+                "text": "HUH?"
+              },
+              {
+                "start": 25.07,
+                "end": 25.61,
+                "text": "BUT DID I"
+              },
+              {
+                "start": 25.61,
+                "end": 26.13,
+                "text": "LOVE IT?"
+              },
+              {
+                "start": 26.33,
+                "end": 26.65,
+                "text": "OF COURSE,"
+              },
+              {
+                "start": 26.81,
+                "end": 27.61,
+                "text": "I LOVE RBJ."
+              },
+              {
+                "start": 27.83,
+                "end": 28.13,
+                "text": "SO IT'S ALWAYS"
+              },
+              {
+                "start": 28.13,
+                "end": 28.79,
+                "text": "GREAT SCENE AND"
+              },
+              {
+                "start": 28.79,
+                "end": 29.67,
+                "text": "IT'S ALWAYS GREAT"
+              },
+              {
+                "start": 29.67,
+                "end": 29.91,
+                "text": "SCENE,"
+              },
+              {
+                "start": 29.99,
+                "end": 30.13,
+                "text": "HUH,"
+              },
+              {
+                "start": 30.25,
+                "end": 30.39,
+                "text": "MAN?"
+              },
+              {
+                "start": 30.39,
+                "end": 30.83,
+                "text": "HE'D GO"
+              }
+            ]
+          },
+          "qc_reason": "The short is well-formatted, hook banner is clear, subtitles are correctly positioned and aligned with the audio without any noticeable typos, and the clip has a strong narrative flow."
         }
       },
       "candidates": [
