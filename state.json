@@ -3388,6 +3388,261 @@
             ]
           },
           "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear and engaging, and the dialogue flows logically without major errors."
+        },
+        "kr2FnqXWPCI_440_478": {
+          "status": "pending_approval",
+          "drive_file_id": "180JSlA5VIEXN8bY9jiMIcEo93BS5OR3Z",
+          "source_url": "https://www.youtube.com/watch?v=kr2FnqXWPCI",
+          "score": 95,
+          "comment_prompt": "Would you trust an alligator with your gender reveal?",
+          "meta": {
+            "title": "YourRAGE: Alligator Gender Reveal Is Insane! #Shorts",
+            "description": "YourRAGE: Alligator Gender Reveal Is Insane! \u2014 Bruce loses his mind watching a Florida man use an actual alligator for a gender reveal.\n\nWould you trust an alligator with your gender reveal?\n\n#YourRAGE #florida #shorts\n\nSource: https://www.youtube.com/watch?v=kr2FnqXWPCI",
+            "tags": [
+              "YourRAGE",
+              "florida man",
+              "alligator",
+              "gender reveal",
+              "bruce",
+              "reaction",
+              "crazy",
+              "funny",
+              "wild"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #florida #shorts"
+          },
+          "recipe": {
+            "start": 440.72,
+            "end": 477.29,
+            "hook_line": "An alligator gender reveal?!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.8,
+                "text": "SEEN SOMETHING I"
+              },
+              {
+                "start": 0.8,
+                "end": 1.64,
+                "text": "HAVE NEVER SEEN"
+              },
+              {
+                "start": 1.64,
+                "end": 2.2,
+                "text": "BEFORE IN MY"
+              },
+              {
+                "start": 2.2,
+                "end": 2.68,
+                "text": "LIFE."
+              },
+              {
+                "start": 2.9,
+                "end": 3.5,
+                "text": "A NIGGA DID"
+              },
+              {
+                "start": 3.5,
+                "end": 4.72,
+                "text": "A GENDER REVEAL."
+              },
+              {
+                "start": 5.06,
+                "end": 5.6,
+                "text": "HE GOT AN"
+              },
+              {
+                "start": 5.6,
+                "end": 6.86,
+                "text": "ALLIGATOR TO BITE"
+              },
+              {
+                "start": 6.86,
+                "end": 7.58,
+                "text": "THE BALLOON TO"
+              },
+              {
+                "start": 7.58,
+                "end": 8.0,
+                "text": "SHOW IT WITH"
+              },
+              {
+                "start": 8.0,
+                "end": 8.42,
+                "text": "SHOW ME."
+              },
+              {
+                "start": 8.56,
+                "end": 8.96,
+                "text": "SHOW ME."
+              },
+              {
+                "start": 8.98,
+                "end": 9.36,
+                "text": "SHOW ME."
+              },
+              {
+                "start": 9.44,
+                "end": 9.78,
+                "text": "NEXT TIME."
+              },
+              {
+                "start": 9.78,
+                "end": 11.54,
+                "text": "CAUSE IT..."
+              },
+              {
+                "start": 11.54,
+                "end": 12.28,
+                "text": "SHOW ME."
+              },
+              {
+                "start": 12.7,
+                "end": 14.52,
+                "text": "CAUSE IT'S ACTUALLY..."
+              },
+              {
+                "start": 14.52,
+                "end": 15.4,
+                "text": "WHAT'S YOUR..."
+              },
+              {
+                "start": 15.4,
+                "end": 16.42,
+                "text": "IT'S ACTUALLY..."
+              },
+              {
+                "start": 16.42,
+                "end": 16.84,
+                "text": "I'VE NEVER SEEN"
+              },
+              {
+                "start": 16.84,
+                "end": 17.2,
+                "text": "THAT IN MY"
+              },
+              {
+                "start": 17.2,
+                "end": 17.46,
+                "text": "LIFE."
+              },
+              {
+                "start": 17.94,
+                "end": 18.16,
+                "text": "I'M GONNA WIN."
+              },
+              {
+                "start": 18.7,
+                "end": 19.66,
+                "text": "FIRST OF ALL..."
+              },
+              {
+                "start": 19.66,
+                "end": 20.72,
+                "text": "FIRST OF ALL..."
+              },
+              {
+                "start": 20.72,
+                "end": 21.0,
+                "text": "I WAS THINKING"
+              },
+              {
+                "start": 21.0,
+                "end": 21.7,
+                "text": "OF RENTING AN"
+              },
+              {
+                "start": 21.7,
+                "end": 22.26,
+                "text": "ALLIGATOR."
+              },
+              {
+                "start": 22.44,
+                "end": 23.1,
+                "text": "FIRST OF ALL..."
+              },
+              {
+                "start": 23.65,
+                "end": 23.92,
+                "text": "GENES."
+              },
+              {
+                "start": 24.02,
+                "end": 24.38,
+                "text": "FIRST OF ALL,"
+              },
+              {
+                "start": 24.48,
+                "end": 26.44,
+                "text": "THAT'S EXTREMELY BADASS."
+              },
+              {
+                "start": 27.24,
+                "end": 27.78,
+                "text": "A NIGGA LIKE"
+              },
+              {
+                "start": 27.78,
+                "end": 28.56,
+                "text": "YOU WOULDN'T HAVE"
+              },
+              {
+                "start": 28.56,
+                "end": 29.2,
+                "text": "THE..."
+              },
+              {
+                "start": 29.2,
+                "end": 29.84,
+                "text": "D -D -D"
+              },
+              {
+                "start": 29.84,
+                "end": 31.2,
+                "text": "-D -GOAL TO"
+              },
+              {
+                "start": 31.2,
+                "end": 32.14,
+                "text": "CONTROL A CREATURE"
+              },
+              {
+                "start": 32.14,
+                "end": 32.84,
+                "text": "LIKE A..."
+              },
+              {
+                "start": 32.84,
+                "end": 33.52,
+                "text": "...ALLIGATOR."
+              },
+              {
+                "start": 33.72,
+                "end": 34.28,
+                "text": "YOU RUN FOR"
+              },
+              {
+                "start": 34.28,
+                "end": 34.64,
+                "text": "YOUR LIFE."
+              },
+              {
+                "start": 34.9,
+                "end": 35.3,
+                "text": "LIKE HOW YOU"
+              },
+              {
+                "start": 35.3,
+                "end": 36.3,
+                "text": "RAN AWAY FROM"
+              }
+            ]
+          },
+          "qc_reason": "The short has clear subtitles, proper formatting within safe zones, a compelling hook and payoff, and accurate transcription."
         }
       },
       "candidates": [
