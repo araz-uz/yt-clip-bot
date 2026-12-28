@@ -1732,6 +1732,357 @@
           "category": "comedy"
         }
       ]
+    },
+    "0SYl_V_3oLU": {
+      "status": "in_progress",
+      "clips": {
+        "0SYl_V_3oLU_170_198": {
+          "status": "pending_approval",
+          "drive_file_id": "1PjAUgJp1sOTLz5bETbgX6vv1L8XBcw7F",
+          "source_url": "https://www.youtube.com/watch?v=0SYl_V_3oLU",
+          "score": 95,
+          "comment_prompt": "Do you agree with this Captain America take?",
+          "meta": {
+            "title": "YourRAGE: Why I am sick of Captain America in Doomsday #Shorts",
+            "description": "YourRAGE: Why I am sick of Captain America in Doomsday \u2014 Giving a brutally honest take on why Captain America's screen time ruined the Doom rivalry.\n\nDo you agree with this Captain America take?\n\n#YourRAGE #captainamerica #shorts\n\nSource: https://www.youtube.com/watch?v=0SYl_V_3oLU",
+            "tags": [
+              "YourRAGE",
+              "captainamerica",
+              "doctordoom",
+              "mcu",
+              "marvel",
+              "doomsday",
+              "hottake",
+              "rant",
+              "review",
+              "cinema",
+              "villain"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #captainamerica #shorts"
+          },
+          "recipe": {
+            "start": 170.35,
+            "end": 197.22,
+            "hook_line": "Kill that nigga off already!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.05,
+                "end": 0.77,
+                "text": "I LIKE,"
+              },
+              {
+                "start": 0.95,
+                "end": 1.49,
+                "text": "LISTEN,"
+              },
+              {
+                "start": 2.01,
+                "end": 2.57,
+                "text": "I'M NOT JUST"
+              },
+              {
+                "start": 2.57,
+                "end": 3.39,
+                "text": "HERE TO SHIT"
+              },
+              {
+                "start": 3.39,
+                "end": 4.15,
+                "text": "ON CAPTAIN AMERICA."
+              },
+              {
+                "start": 4.33,
+                "end": 4.55,
+                "text": "YOU KNOW,"
+              },
+              {
+                "start": 4.59,
+                "end": 4.89,
+                "text": "I DON'T LIKE"
+              },
+              {
+                "start": 4.89,
+                "end": 5.25,
+                "text": "THAT NIGGA."
+              },
+              {
+                "start": 5.47,
+                "end": 7.09,
+                "text": "IT GENUINELY FELT"
+              },
+              {
+                "start": 7.09,
+                "end": 8.65,
+                "text": "LIKE DOOM VERSUS"
+              },
+              {
+                "start": 8.65,
+                "end": 9.69,
+                "text": "STEVE ROGERS AND"
+              },
+              {
+                "start": 9.69,
+                "end": 10.37,
+                "text": "GO GANG OUT"
+              },
+              {
+                "start": 10.37,
+                "end": 10.77,
+                "text": "OF IT."
+              },
+              {
+                "start": 11.11,
+                "end": 11.85,
+                "text": "THAT COMBINED WITH"
+              },
+              {
+                "start": 11.85,
+                "end": 12.25,
+                "text": "THE FACT THAT"
+              },
+              {
+                "start": 12.25,
+                "end": 12.55,
+                "text": "I DON'T GIVE"
+              },
+              {
+                "start": 12.55,
+                "end": 13.05,
+                "text": "A FUCK ABOUT"
+              },
+              {
+                "start": 13.05,
+                "end": 13.63,
+                "text": "STEVE ROGERS."
+              },
+              {
+                "start": 13.83,
+                "end": 14.03,
+                "text": "I WANT TO"
+              },
+              {
+                "start": 14.03,
+                "end": 14.63,
+                "text": "SEE MORE DOOM"
+              },
+              {
+                "start": 14.63,
+                "end": 14.93,
+                "text": "V."
+              },
+              {
+                "start": 15.27,
+                "end": 15.43,
+                "text": "MR."
+              },
+              {
+                "start": 15.63,
+                "end": 15.99,
+                "text": "FANTASTIC."
+              },
+              {
+                "start": 16.33,
+                "end": 16.69,
+                "text": "LIKE I KNOW"
+              },
+              {
+                "start": 16.69,
+                "end": 17.09,
+                "text": "THAT WE HAD"
+              },
+              {
+                "start": 17.09,
+                "end": 17.35,
+                "text": "A LOT OF"
+              },
+              {
+                "start": 17.35,
+                "end": 17.91,
+                "text": "THAT DIALOGUE IN"
+              },
+              {
+                "start": 17.91,
+                "end": 18.27,
+                "text": "THE BEGINNING,"
+              },
+              {
+                "start": 18.41,
+                "end": 19.33,
+                "text": "BUT THAT'S THE"
+              },
+              {
+                "start": 19.33,
+                "end": 20.21,
+                "text": "RIVALRY FOR REAL."
+              },
+              {
+                "start": 20.27,
+                "end": 20.93,
+                "text": "I DON'T CARE"
+              },
+              {
+                "start": 20.93,
+                "end": 21.61,
+                "text": "TO SEE MORE"
+              },
+              {
+                "start": 21.61,
+                "end": 22.65,
+                "text": "FUCKING CAPTAIN UP"
+              },
+              {
+                "start": 22.65,
+                "end": 23.33,
+                "text": "LIKE LIKE BROKE"
+              },
+              {
+                "start": 23.33,
+                "end": 24.03,
+                "text": "IT THE FUCK"
+              },
+              {
+                "start": 24.03,
+                "end": 24.61,
+                "text": "OUT OF HERE."
+              },
+              {
+                "start": 24.61,
+                "end": 25.55,
+                "text": "KILL THAT NIGGA"
+              },
+              {
+                "start": 25.55,
+                "end": 26.13,
+                "text": "OFF ALREADY."
+              },
+              {
+                "start": 26.33,
+                "end": 26.59,
+                "text": "I'M"
+              }
+            ]
+          },
+          "qc_reason": "The rendered Short looks solid: hook banner is clear and untruncated at the top, yellow subtitles are well-positioned and accurate to the spoken audio within the safe zones, and the content flows naturally from start to finish."
+        }
+      },
+      "candidates": [
+        {
+          "start": 170.35,
+          "end": 197.22,
+          "score": 95,
+          "title": "Why I am sick of Captain America in Doomsday",
+          "hook_line": "Kill that nigga off already!",
+          "description": "Giving a brutally honest take on why Captain America's screen time ruined the Doom rivalry.",
+          "comment_prompt": "Do you agree with this Captain America take?",
+          "hashtags": [
+            "#shorts",
+            "#captainamerica",
+            "#doctordoom",
+            "#mcu"
+          ],
+          "tags": [
+            "captainamerica",
+            "doctordoom",
+            "mcu",
+            "marvel",
+            "doomsday",
+            "hottake",
+            "rant",
+            "review",
+            "cinema",
+            "villain"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 280.63,
+          "end": 311.55,
+          "score": 94,
+          "title": "The Theater Erupted When RDJ Appeared",
+          "hook_line": "The theater erupted instantly!",
+          "description": "Seeing Robert Downey Jr back on screen as Stark Solutions had the entire theater going wild.",
+          "comment_prompt": "How did your theater react to RDJ?",
+          "hashtags": [
+            "#shorts",
+            "#rdj",
+            "#tonystark",
+            "#mcu"
+          ],
+          "tags": [
+            "rdj",
+            "tonystark",
+            "ironman",
+            "mcu",
+            "marvel",
+            "doomsday",
+            "reaction",
+            "theater",
+            "multiverse",
+            "cinema"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 321.17,
+          "end": 348.11,
+          "score": 90,
+          "title": "Why Marvel Multiverse Deaths Mean Nothing",
+          "hook_line": "Character deaths don't hit anymore",
+          "description": "The multiverse has completely desensitized us because you know a variant will just show up next.",
+          "comment_prompt": "Does the multiverse ruin emotional deaths for you?",
+          "hashtags": [
+            "#shorts",
+            "#multiverse",
+            "#mcu",
+            "#marvel"
+          ],
+          "tags": [
+            "multiverse",
+            "mcu",
+            "marvel",
+            "death",
+            "theory",
+            "rant",
+            "cinema",
+            "doomsday",
+            "avengers",
+            "discussion"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 225.84,
+          "end": 254.34,
+          "score": 88,
+          "title": "Stop wasting time on the Thunderbolts",
+          "hook_line": "We got real niggas in the room",
+          "description": "When you have heavy hitters like Doom and Reed Richards, nobody wants to watch the Thunderbolts yap.",
+          "comment_prompt": "Are you excited for the Thunderbolts movie?",
+          "hashtags": [
+            "#shorts",
+            "#thunderbolts",
+            "#doctordoom",
+            "#marvel"
+          ],
+          "tags": [
+            "thunderbolts",
+            "doctordoom",
+            "mcu",
+            "marvel",
+            "doomsday",
+            "rant",
+            "movie",
+            "review",
+            "characters",
+            "cinema"
+          ],
+          "category": "entertainment"
+        }
+      ]
     }
   },
   "used_slots": [
