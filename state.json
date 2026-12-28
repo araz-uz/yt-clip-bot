@@ -2586,6 +2586,577 @@
           "category": "entertainment"
         }
       ]
+    },
+    "kr2FnqXWPCI": {
+      "status": "in_progress",
+      "clips": {
+        "kr2FnqXWPCI_1034_1074": {
+          "status": "pending_approval",
+          "drive_file_id": "1BFXmqy1LQNrnBBIla5LbdP863_Aq2AEV",
+          "source_url": "https://www.youtube.com/watch?v=kr2FnqXWPCI",
+          "score": 96,
+          "comment_prompt": "Is this the craziest story you've ever heard?",
+          "meta": {
+            "title": "YourRAGE: Worst Dressed Funeral Story Ever! #Shorts",
+            "description": "YourRAGE: Worst Dressed Funeral Story Ever! \u2014 Bruce tells an unhinged story about a funeral fashion disaster that goes completely off the rails.\n\nIs this the craziest story you've ever heard?\n\n#YourRAGE #brucedropsem #shorts\n\nSource: https://www.youtube.com/watch?v=kr2FnqXWPCI",
+            "tags": [
+              "YourRAGE",
+              "funeral",
+              "storytime",
+              "bruce",
+              "funny",
+              "wild story",
+              "comedy",
+              "streamer",
+              "viral"
+            ],
+            "category_id": "23",
+            "hashtag_line": "#YourRAGE #brucedropsem #shorts"
+          },
+          "recipe": {
+            "start": 1034.06,
+            "end": 1073.58,
+            "hook_line": "Why is my mama sitting up?!",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.04,
+                "end": 0.34,
+                "text": "I'M TALKING ABOUT"
+              },
+              {
+                "start": 0.34,
+                "end": 1.1,
+                "text": "MY MAMA FUNERAL."
+              },
+              {
+                "start": 1.3,
+                "end": 1.88,
+                "text": "WE MURDER IN"
+              },
+              {
+                "start": 1.88,
+                "end": 2.7,
+                "text": "HER FAVORITE COWBOY"
+              },
+              {
+                "start": 2.7,
+                "end": 3.04,
+                "text": "JERSEY."
+              },
+              {
+                "start": 3.44,
+                "end": 3.76,
+                "text": "AND THE FIRST"
+              },
+              {
+                "start": 3.76,
+                "end": 4.2,
+                "text": "THING I THINK"
+              },
+              {
+                "start": 4.2,
+                "end": 4.94,
+                "text": "OF ANTOINE IS"
+              },
+              {
+                "start": 4.94,
+                "end": 5.48,
+                "text": "THAT WE WALK"
+              },
+              {
+                "start": 5.48,
+                "end": 5.92,
+                "text": "IN THE BLUE"
+              },
+              {
+                "start": 5.92,
+                "end": 6.4,
+                "text": "AND JOINED THE"
+              },
+              {
+                "start": 6.4,
+                "end": 6.5,
+                "text": "BLACK."
+              },
+              {
+                "start": 6.6,
+                "end": 6.7,
+                "text": "MAN,"
+              },
+              {
+                "start": 6.72,
+                "end": 6.92,
+                "text": "WHY ARE YOU"
+              },
+              {
+                "start": 6.92,
+                "end": 7.0,
+                "text": "OUT THERE?"
+              },
+              {
+                "start": 7.16,
+                "end": 7.56,
+                "text": "MY MAMA'S SITTING"
+              },
+              {
+                "start": 7.56,
+                "end": 8.24,
+                "text": "UP LIKE THIS."
+              },
+              {
+                "start": 10.34,
+                "end": 11.24,
+                "text": "I DON'T SEE"
+              },
+              {
+                "start": 11.24,
+                "end": 11.42,
+                "text": "HER."
+              },
+              {
+                "start": 11.56,
+                "end": 12.32,
+                "text": "I'M TOO SEE"
+              },
+              {
+                "start": 12.32,
+                "end": 12.88,
+                "text": "WHAT HE'S TALKING"
+              },
+              {
+                "start": 12.88,
+                "end": 13.16,
+                "text": "ABOUT."
+              },
+              {
+                "start": 13.34,
+                "end": 14.12,
+                "text": "BUT HE'S MAD."
+              },
+              {
+                "start": 14.36,
+                "end": 14.98,
+                "text": "AND IMAGINE THIS,"
+              },
+              {
+                "start": 15.06,
+                "end": 15.38,
+                "text": "I'M MAMA."
+              },
+              {
+                "start": 15.48,
+                "end": 15.68,
+                "text": "HE'S LIKE,"
+              },
+              {
+                "start": 15.72,
+                "end": 15.82,
+                "text": "MAN,"
+              },
+              {
+                "start": 15.88,
+                "end": 16.08,
+                "text": "WHY ARE YOU"
+              },
+              {
+                "start": 16.08,
+                "end": 16.26,
+                "text": "OUT THERE?"
+              },
+              {
+                "start": 16.4,
+                "end": 16.78,
+                "text": "MY MAMA'S SITTING"
+              },
+              {
+                "start": 16.78,
+                "end": 17.42,
+                "text": "UP LIKE THIS."
+              },
+              {
+                "start": 17.58,
+                "end": 17.94,
+                "text": "AND I WALK"
+              },
+              {
+                "start": 17.94,
+                "end": 18.22,
+                "text": "UP."
+              },
+              {
+                "start": 18.3,
+                "end": 18.56,
+                "text": "I'M LIKE,"
+              },
+              {
+                "start": 18.7,
+                "end": 19.28,
+                "text": "WHAT THE OH,"
+              },
+              {
+                "start": 19.5,
+                "end": 19.7,
+                "text": "NO."
+              },
+              {
+                "start": 19.7,
+                "end": 20.56,
+                "text": "I'M TALKING ABOUT"
+              },
+              {
+                "start": 20.56,
+                "end": 20.94,
+                "text": "MAN,"
+              },
+              {
+                "start": 21.06,
+                "end": 21.34,
+                "text": "BRO."
+              },
+              {
+                "start": 21.72,
+                "end": 22.32,
+                "text": "I SAY,"
+              },
+              {
+                "start": 22.38,
+                "end": 22.48,
+                "text": "MAN,"
+              },
+              {
+                "start": 22.7,
+                "end": 22.9,
+                "text": "Y 'ALL GOT"
+              },
+              {
+                "start": 22.9,
+                "end": 23.34,
+                "text": "TO FIT MY"
+              },
+              {
+                "start": 23.34,
+                "end": 23.88,
+                "text": "MAMA'S FACE."
+              },
+              {
+                "start": 24.12,
+                "end": 24.18,
+                "text": "MAN,"
+              },
+              {
+                "start": 24.2,
+                "end": 24.88,
+                "text": "COME ON,"
+              },
+              {
+                "start": 24.88,
+                "end": 25.1,
+                "text": "MAN."
+              },
+              {
+                "start": 25.46,
+                "end": 25.9,
+                "text": "FUCK THAT."
+              },
+              {
+                "start": 26.14,
+                "end": 26.98,
+                "text": "WHAT IS Y"
+              },
+              {
+                "start": 26.98,
+                "end": 27.36,
+                "text": "'ALL DOING,"
+              },
+              {
+                "start": 27.6,
+                "end": 27.72,
+                "text": "MAN?"
+              },
+              {
+                "start": 27.94,
+                "end": 28.28,
+                "text": "THAT'S IT."
+              },
+              {
+                "start": 28.42,
+                "end": 28.88,
+                "text": "THAT'S WHAT IT"
+              },
+              {
+                "start": 28.88,
+                "end": 29.08,
+                "text": "GOT,"
+              },
+              {
+                "start": 29.3,
+                "end": 29.42,
+                "text": "BRO."
+              },
+              {
+                "start": 29.5,
+                "end": 29.94,
+                "text": "I'M SO THEY"
+              },
+              {
+                "start": 29.94,
+                "end": 30.7,
+                "text": "HAD MY MAMA'S"
+              },
+              {
+                "start": 30.7,
+                "end": 31.18,
+                "text": "JUST SITTING UP"
+              },
+              {
+                "start": 31.18,
+                "end": 32.12,
+                "text": "LIKE THIS."
+              },
+              {
+                "start": 32.42,
+                "end": 33.1,
+                "text": "MY NAME IS"
+              },
+              {
+                "start": 33.1,
+                "end": 33.48,
+                "text": "LIKE THIS."
+              },
+              {
+                "start": 33.96,
+                "end": 34.46,
+                "text": "I'M LIKE,"
+              },
+              {
+                "start": 34.6,
+                "end": 34.7,
+                "text": "HEY,"
+              },
+              {
+                "start": 34.82,
+                "end": 34.92,
+                "text": "MAN."
+              },
+              {
+                "start": 35.48,
+                "end": 35.84,
+                "text": "HEY,"
+              },
+              {
+                "start": 35.96,
+                "end": 36.0,
+                "text": "MAN,"
+              },
+              {
+                "start": 36.26,
+                "end": 36.52,
+                "text": "HEY,"
+              },
+              {
+                "start": 37.06,
+                "end": 37.18,
+                "text": "MAN."
+              },
+              {
+                "start": 37.32,
+                "end": 37.42,
+                "text": "HEY,"
+              },
+              {
+                "start": 37.54,
+                "end": 37.62,
+                "text": "MAN."
+              },
+              {
+                "start": 37.72,
+                "end": 38.06,
+                "text": "SIT IN THE"
+              },
+              {
+                "start": 38.06,
+                "end": 38.38,
+                "text": "MIDDLE OF THE"
+              },
+              {
+                "start": 38.38,
+                "end": 38.44,
+                "text": "MIDDLE,"
+              },
+              {
+                "start": 38.44,
+                "end": 38.66,
+                "text": "MAN."
+              },
+              {
+                "start": 39.06,
+                "end": 39.4,
+                "text": "FUCK THAT."
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited, hook and payoff are engaging, captions are synced and legible in the safe zone, and the hook banner is clear."
+        }
+      },
+      "candidates": [
+        {
+          "start": 1034.06,
+          "end": 1073.58,
+          "score": 96,
+          "title": "Worst Dressed Funeral Story Ever!",
+          "hook_line": "Why is my mama sitting up?!",
+          "description": "Bruce tells an unhinged story about a funeral fashion disaster that goes completely off the rails.",
+          "comment_prompt": "Is this the craziest story you've ever heard?",
+          "hashtags": [
+            "#shorts",
+            "#brucedropsem",
+            "#storytime",
+            "#funeral"
+          ],
+          "tags": [
+            "funeral",
+            "storytime",
+            "bruce",
+            "funny",
+            "wild story",
+            "comedy",
+            "streamer",
+            "viral"
+          ],
+          "category": "comedy"
+        },
+        {
+          "start": 1900.85,
+          "end": 1943.25,
+          "score": 96,
+          "title": "Getting Naked To Win A Fight",
+          "hook_line": "Are you gonna beat up a naked guy?",
+          "description": "Testing the ultimate psychological warfare tactic of stripping off all your clothes during an argument.",
+          "comment_prompt": "Does this strategy actually work in a real fight?",
+          "hashtags": [
+            "#shorts",
+            "#comedy",
+            "#funny",
+            "#streamer"
+          ],
+          "tags": [
+            "fight tactics",
+            "funny arguments",
+            "comedy",
+            "streamer moments",
+            "viral",
+            "humor",
+            "reactions"
+          ],
+          "category": "comedy"
+        },
+        {
+          "start": 440.72,
+          "end": 477.29,
+          "score": 95,
+          "title": "Alligator Gender Reveal Is Insane!",
+          "hook_line": "An alligator gender reveal?!",
+          "description": "Bruce loses his mind watching a Florida man use an actual alligator for a gender reveal.",
+          "comment_prompt": "Would you trust an alligator with your gender reveal?",
+          "hashtags": [
+            "#shorts",
+            "#florida",
+            "#genderreveal",
+            "#alligator"
+          ],
+          "tags": [
+            "florida man",
+            "alligator",
+            "gender reveal",
+            "bruce",
+            "reaction",
+            "crazy",
+            "funny",
+            "wild"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 1472.01,
+          "end": 1497.89,
+          "score": 95,
+          "title": "The Secret To Staying Young",
+          "hook_line": "I eat little babies ice cream!",
+          "description": "Sharing the bizarre secret to staying light on your feet and young forever.",
+          "comment_prompt": "Would you try this weird secret to stay young?",
+          "hashtags": [
+            "#shorts",
+            "#funny",
+            "#comedy",
+            "#viral"
+          ],
+          "tags": [
+            "staying young",
+            "ice cream",
+            "funny quotes",
+            "streamer",
+            "comedy",
+            "weird facts",
+            "entertainment"
+          ],
+          "category": "comedy"
+        },
+        {
+          "start": 126.02,
+          "end": 159.83,
+          "score": 94,
+          "title": "Squishing the Homeless Guy's Booty Check?!",
+          "hook_line": "Did you squish the booty?!",
+          "description": "Bruce Reacts to an absolute wild out-of-pocket media share clip that leaves him questioning reality.",
+          "comment_prompt": "What would you do if your friend did this?",
+          "hashtags": [
+            "#shorts",
+            "#brucedropsem",
+            "#funny",
+            "#streamer"
+          ],
+          "tags": [
+            "bruce",
+            "mediashare",
+            "funny moments",
+            "reaction",
+            "twitch",
+            "streamer",
+            "humor",
+            "viral",
+            "comedy"
+          ],
+          "category": "entertainment"
+        },
+        {
+          "start": 1860.89,
+          "end": 1899.41,
+          "score": 94,
+          "title": "The Ultimate Hotel Self Defense Hack",
+          "hook_line": "Just strip naked in bed!",
+          "description": "Explaining the foolproof strategy of getting naked in a hotel room when trouble knocks on your door.",
+          "comment_prompt": "What would you do if someone knocked on your door?",
+          "hashtags": [
+            "#shorts",
+            "#funny",
+            "#comedy",
+            "#storytime"
+          ],
+          "tags": [
+            "life hacks",
+            "hotel hack",
+            "funny story",
+            "comedy",
+            "streamer",
+            "viral shorts",
+            "humor"
+          ],
+          "category": "comedy"
+        }
+      ]
     }
   },
   "used_slots": [
