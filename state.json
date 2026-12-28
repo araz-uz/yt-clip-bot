@@ -2228,8 +2228,8 @@
           "publish_at": "2026-12-28T16:00:00Z"
         },
         "0SYl_V_3oLU_322_348": {
-          "status": "pending_approval",
-          "drive_file_id": "1rUyDDBadyHJkvxe3dLUX3w6-jt9Tl1Dr",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=0SYl_V_3oLU",
           "score": 90,
           "comment_prompt": "Does the multiverse ruin emotional deaths for you?",
@@ -2467,7 +2467,9 @@
               }
             ]
           },
-          "qc_reason": "The short is well-cut with accurate subtitles, a clear hook banner at the top, and solid comedic pacing suitable for YouTube Shorts."
+          "qc_reason": "The short is well-cut with accurate subtitles, a clear hook banner at the top, and solid comedic pacing suitable for YouTube Shorts.",
+          "youtube_id": "2lWHUyUCNp0",
+          "publish_at": "2026-12-28T16:00:00Z"
         }
       },
       "candidates": [
