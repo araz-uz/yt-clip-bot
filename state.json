@@ -2999,6 +2999,395 @@
             ]
           },
           "qc_reason": "The short is well-edited, hook and payoff are engaging, captions are synced and legible in the safe zone, and the hook banner is clear."
+        },
+        "kr2FnqXWPCI_1900_1944": {
+          "status": "pending_approval",
+          "drive_file_id": "1D47IvrlxcueF-ctsHHtN6TIagQZNZjV2",
+          "source_url": "https://www.youtube.com/watch?v=kr2FnqXWPCI",
+          "score": 96,
+          "comment_prompt": "Does this strategy actually work in a real fight?",
+          "meta": {
+            "title": "YourRAGE: Getting Naked To Win A Fight #Shorts",
+            "description": "YourRAGE: Getting Naked To Win A Fight \u2014 Testing the ultimate psychological warfare tactic of stripping off all your clothes during an argument.\n\nDoes this strategy actually work in a real fight?\n\n#YourRAGE #comedy #shorts\n\nSource: https://www.youtube.com/watch?v=kr2FnqXWPCI",
+            "tags": [
+              "YourRAGE",
+              "fight tactics",
+              "funny arguments",
+              "comedy",
+              "streamer moments",
+              "viral",
+              "humor",
+              "reactions"
+            ],
+            "category_id": "23",
+            "hashtag_line": "#YourRAGE #comedy #shorts"
+          },
+          "recipe": {
+            "start": 1900.85,
+            "end": 1943.25,
+            "hook_line": "Are you gonna beat up a naked guy?",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.61,
+                "text": "JUST STRIP ALL"
+              },
+              {
+                "start": 0.61,
+                "end": 1.13,
+                "text": "YOUR CLOTHES OFF."
+              },
+              {
+                "start": 1.35,
+                "end": 1.97,
+                "text": "SO YOU THINK"
+              },
+              {
+                "start": 1.97,
+                "end": 2.39,
+                "text": "YOU CAN GET,"
+              },
+              {
+                "start": 2.39,
+                "end": 3.81,
+                "text": "YOU THINK YOU"
+              },
+              {
+                "start": 3.81,
+                "end": 4.09,
+                "text": "CAN GET A"
+              },
+              {
+                "start": 4.09,
+                "end": 4.35,
+                "text": "FIGHT,"
+              },
+              {
+                "start": 4.49,
+                "end": 5.25,
+                "text": "YOU JUST PULL"
+              },
+              {
+                "start": 5.25,
+                "end": 5.81,
+                "text": "YOUR DICK OUT,"
+              },
+              {
+                "start": 6.03,
+                "end": 6.43,
+                "text": "LIKE YOU JUST"
+              },
+              {
+                "start": 6.43,
+                "end": 6.91,
+                "text": "GET NAKED."
+              },
+              {
+                "start": 7.13,
+                "end": 7.59,
+                "text": "THEY WON'T FIGHT"
+              },
+              {
+                "start": 7.59,
+                "end": 7.79,
+                "text": "YOU."
+              },
+              {
+                "start": 8.23,
+                "end": 8.49,
+                "text": "WHAT IF I"
+              },
+              {
+                "start": 8.49,
+                "end": 9.15,
+                "text": "PISS YOU OFF?"
+              },
+              {
+                "start": 9.41,
+                "end": 10.23,
+                "text": "I REALLY PISS"
+              },
+              {
+                "start": 10.23,
+                "end": 10.73,
+                "text": "YOU OFF."
+              },
+              {
+                "start": 11.09,
+                "end": 11.97,
+                "text": "YOU START COMING"
+              },
+              {
+                "start": 11.97,
+                "end": 12.37,
+                "text": "AT ME."
+              },
+              {
+                "start": 12.51,
+                "end": 13.31,
+                "text": "I STRIP NAKED."
+              },
+              {
+                "start": 13.51,
+                "end": 13.85,
+                "text": "WHAT DO YOU"
+              },
+              {
+                "start": 13.85,
+                "end": 14.01,
+                "text": "DO?"
+              },
+              {
+                "start": 14.59,
+                "end": 14.95,
+                "text": "ARE YOU STILL"
+              },
+              {
+                "start": 14.95,
+                "end": 15.47,
+                "text": "BEATING THE SHIT"
+              },
+              {
+                "start": 15.47,
+                "end": 15.61,
+                "text": "OUT?"
+              },
+              {
+                "start": 15.71,
+                "end": 15.97,
+                "text": "YOU'RE GOING TO"
+              },
+              {
+                "start": 15.97,
+                "end": 16.35,
+                "text": "BEAT THE SHIT"
+              },
+              {
+                "start": 16.35,
+                "end": 16.65,
+                "text": "OUT OF A"
+              },
+              {
+                "start": 16.65,
+                "end": 17.07,
+                "text": "NAKED GUY?"
+              },
+              {
+                "start": 17.77,
+                "end": 18.57,
+                "text": "IF YOU GET"
+              },
+              {
+                "start": 18.57,
+                "end": 19.01,
+                "text": "NAKED,"
+              },
+              {
+                "start": 19.37,
+                "end": 19.61,
+                "text": "WELL,"
+              },
+              {
+                "start": 19.65,
+                "end": 19.99,
+                "text": "I'M TRYING TO"
+              },
+              {
+                "start": 19.99,
+                "end": 20.45,
+                "text": "FIGHT YOU."
+              },
+              {
+                "start": 20.59,
+                "end": 20.77,
+                "text": "YEAH."
+              },
+              {
+                "start": 21.33,
+                "end": 21.97,
+                "text": "I MIGHT SHOVE"
+              },
+              {
+                "start": 21.97,
+                "end": 22.53,
+                "text": "SOMETHING UP YOUR"
+              },
+              {
+                "start": 22.53,
+                "end": 22.79,
+                "text": "ASS,"
+              },
+              {
+                "start": 22.89,
+                "end": 23.01,
+                "text": "BRO."
+              },
+              {
+                "start": 23.61,
+                "end": 23.77,
+                "text": "YEAH."
+              },
+              {
+                "start": 23.77,
+                "end": 24.51,
+                "text": "I'M FIRST ON"
+              },
+              {
+                "start": 24.51,
+                "end": 25.03,
+                "text": "RECORDING YOU."
+              },
+              {
+                "start": 25.09,
+                "end": 25.57,
+                "text": "I'M RECORDING YOUR"
+              },
+              {
+                "start": 25.57,
+                "end": 25.81,
+                "text": "RECORDING."
+              },
+              {
+                "start": 25.81,
+                "end": 26.57,
+                "text": "WE SHOULD DICK"
+              },
+              {
+                "start": 26.57,
+                "end": 26.75,
+                "text": "OUT."
+              },
+              {
+                "start": 26.75,
+                "end": 27.05,
+                "text": "I'M RECORDING THE"
+              },
+              {
+                "start": 27.05,
+                "end": 27.59,
+                "text": "SOMEBODY LIKE THE"
+              },
+              {
+                "start": 27.59,
+                "end": 27.85,
+                "text": "BABY."
+              },
+              {
+                "start": 28.83,
+                "end": 29.47,
+                "text": "WHAT WOULD THE"
+              },
+              {
+                "start": 29.47,
+                "end": 30.01,
+                "text": "BABY DO?"
+              },
+              {
+                "start": 30.59,
+                "end": 31.27,
+                "text": "YOU'RE A PIG."
+              },
+              {
+                "start": 31.49,
+                "end": 31.85,
+                "text": "YOU'RE A PIG."
+              },
+              {
+                "start": 32.05,
+                "end": 32.25,
+                "text": "YOU'RE THE ONE"
+              },
+              {
+                "start": 32.25,
+                "end": 32.61,
+                "text": "WHO YOU'VE BEEN"
+              },
+              {
+                "start": 32.61,
+                "end": 33.27,
+                "text": "DOING MAKING SHIT"
+              },
+              {
+                "start": 33.27,
+                "end": 33.53,
+                "text": "YOURSELF."
+              },
+              {
+                "start": 34.21,
+                "end": 35.11,
+                "text": "THE BABY WILL"
+              },
+              {
+                "start": 35.11,
+                "end": 35.89,
+                "text": "PULL MY PANTS"
+              },
+              {
+                "start": 35.89,
+                "end": 36.59,
+                "text": "OUT AND HE'LL"
+              },
+              {
+                "start": 36.59,
+                "end": 36.91,
+                "text": "SHIT MYSELF?"
+              },
+              {
+                "start": 37.15,
+                "end": 37.31,
+                "text": "YEAH,"
+              },
+              {
+                "start": 37.33,
+                "end": 37.71,
+                "text": "THAT'S A BIG"
+              },
+              {
+                "start": 37.71,
+                "end": 37.95,
+                "text": "SHOW."
+              },
+              {
+                "start": 38.07,
+                "end": 38.21,
+                "text": "I'M GONNA GET"
+              },
+              {
+                "start": 38.21,
+                "end": 39.07,
+                "text": "THE BIG ONE."
+              },
+              {
+                "start": 39.17,
+                "end": 39.73,
+                "text": "AND THEN HE'LL"
+              },
+              {
+                "start": 39.73,
+                "end": 40.03,
+                "text": "MAKE YOU A"
+              },
+              {
+                "start": 40.03,
+                "end": 40.57,
+                "text": "BIG DEAL ABOUT"
+              },
+              {
+                "start": 40.57,
+                "end": 40.87,
+                "text": "IT."
+              },
+              {
+                "start": 41.31,
+                "end": 41.79,
+                "text": "HE WOULD?"
+              }
+            ]
+          },
+          "qc_reason": "The short is well-edited, subtitles are correctly positioned in the safe zone, the hook is clear and engaging, and the dialogue flows logically without major errors."
         }
       },
       "candidates": [
