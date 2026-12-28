@@ -2224,6 +2224,248 @@
             ]
           },
           "qc_reason": "The short is well-formatted, hook banner is clear, subtitles are correctly positioned and aligned with the audio without any noticeable typos, and the clip has a strong narrative flow."
+        },
+        "0SYl_V_3oLU_322_348": {
+          "status": "pending_approval",
+          "drive_file_id": "1rUyDDBadyHJkvxe3dLUX3w6-jt9Tl1Dr",
+          "source_url": "https://www.youtube.com/watch?v=0SYl_V_3oLU",
+          "score": 90,
+          "comment_prompt": "Does the multiverse ruin emotional deaths for you?",
+          "meta": {
+            "title": "YourRAGE: Why Marvel Multiverse Deaths Mean Nothing #Shorts",
+            "description": "YourRAGE: Why Marvel Multiverse Deaths Mean Nothing \u2014 The multiverse has completely desensitized us because you know a variant will just show up next.\n\nDoes the multiverse ruin emotional deaths for you?\n\n#YourRAGE #multiverse #shorts\n\nSource: https://www.youtube.com/watch?v=0SYl_V_3oLU",
+            "tags": [
+              "YourRAGE",
+              "multiverse",
+              "mcu",
+              "marvel",
+              "death",
+              "theory",
+              "rant",
+              "cinema",
+              "doomsday",
+              "avengers",
+              "discussion"
+            ],
+            "category_id": "24",
+            "hashtag_line": "#YourRAGE #multiverse #shorts"
+          },
+          "recipe": {
+            "start": 321.17,
+            "end": 348.11,
+            "hook_line": "Character deaths don't hit anymore",
+            "layout_mode": "blur_fit",
+            "margin_v": 55,
+            "font_size": 16,
+            "srt_entries": [
+              {
+                "start": 0.0,
+                "end": 0.35,
+                "text": "BUT THIS WHOLE"
+              },
+              {
+                "start": 0.35,
+                "end": 2.33,
+                "text": "MULTIVERSE SHIT DESENSITIZED"
+              },
+              {
+                "start": 2.33,
+                "end": 3.05,
+                "text": "ME FROM CHARACTERS"
+              },
+              {
+                "start": 3.05,
+                "end": 3.51,
+                "text": "DYING,"
+              },
+              {
+                "start": 3.53,
+                "end": 3.87,
+                "text": "YEAH?"
+              },
+              {
+                "start": 4.53,
+                "end": 5.05,
+                "text": "LIKE WHEN A"
+              },
+              {
+                "start": 5.05,
+                "end": 5.65,
+                "text": "NIGGAS DIES,"
+              },
+              {
+                "start": 5.85,
+                "end": 6.03,
+                "text": "LIKE,"
+              },
+              {
+                "start": 6.21,
+                "end": 7.43,
+                "text": "I'M NOT EVEN"
+              },
+              {
+                "start": 7.43,
+                "end": 8.05,
+                "text": "SAD NO MORE"
+              },
+              {
+                "start": 8.05,
+                "end": 8.51,
+                "text": "BECAUSE I KNOW"
+              },
+              {
+                "start": 8.51,
+                "end": 8.79,
+                "text": "I'M GOING TO"
+              },
+              {
+                "start": 8.79,
+                "end": 9.71,
+                "text": "SEE ANOTHER MULTIVERSE"
+              },
+              {
+                "start": 9.71,
+                "end": 10.69,
+                "text": "VARIANT OF THEM"
+              },
+              {
+                "start": 10.69,
+                "end": 11.15,
+                "text": "IN THE NEXT"
+              },
+              {
+                "start": 11.15,
+                "end": 11.49,
+                "text": "MOVIE."
+              },
+              {
+                "start": 11.67,
+                "end": 11.95,
+                "text": "IT'S GOING TO"
+              },
+              {
+                "start": 11.95,
+                "end": 12.55,
+                "text": "LIKE FEEL THAT"
+              },
+              {
+                "start": 12.55,
+                "end": 13.19,
+                "text": "VOID OR SOME"
+              },
+              {
+                "start": 13.19,
+                "end": 13.79,
+                "text": "SHIT OR THEY'RE"
+              },
+              {
+                "start": 13.79,
+                "end": 14.05,
+                "text": "GOING TO GET"
+              },
+              {
+                "start": 14.05,
+                "end": 15.31,
+                "text": "REZZED OR SOME"
+              },
+              {
+                "start": 15.31,
+                "end": 15.53,
+                "text": "SHIT."
+              },
+              {
+                "start": 15.59,
+                "end": 15.95,
+                "text": "LIKE THEY'RE GOING"
+              },
+              {
+                "start": 15.95,
+                "end": 16.41,
+                "text": "TO COME BACK"
+              },
+              {
+                "start": 16.41,
+                "end": 17.11,
+                "text": "SOMEHOW FROM THE"
+              },
+              {
+                "start": 17.11,
+                "end": 18.07,
+                "text": "LIKE SOMETHING GOING"
+              },
+              {
+                "start": 18.07,
+                "end": 18.39,
+                "text": "TO HAPPEN."
+              },
+              {
+                "start": 18.39,
+                "end": 19.07,
+                "text": "SO WHEN A"
+              },
+              {
+                "start": 19.07,
+                "end": 20.67,
+                "text": "NIGGA DIES OR"
+              },
+              {
+                "start": 20.67,
+                "end": 21.03,
+                "text": "WHEN A NIGGA"
+              },
+              {
+                "start": 21.03,
+                "end": 21.79,
+                "text": "COMES BACK,"
+              },
+              {
+                "start": 21.79,
+                "end": 22.49,
+                "text": "THEY DON'T HIT"
+              },
+              {
+                "start": 22.49,
+                "end": 23.45,
+                "text": "FOR ME NO"
+              },
+              {
+                "start": 23.45,
+                "end": 23.77,
+                "text": "MORE."
+              },
+              {
+                "start": 23.93,
+                "end": 24.51,
+                "text": "LIKE IT IS"
+              },
+              {
+                "start": 24.51,
+                "end": 24.93,
+                "text": "A HIT AS"
+              },
+              {
+                "start": 24.93,
+                "end": 25.35,
+                "text": "HARD."
+              },
+              {
+                "start": 25.37,
+                "end": 25.93,
+                "text": "I DID NOTHING."
+              },
+              {
+                "start": 26.11,
+                "end": 26.33,
+                "text": "THEY'RE GOING TO"
+              },
+              {
+                "start": 26.33,
+                "end": 26.91,
+                "text": "KILL THOROUGH."
+              }
+            ]
+          },
+          "qc_reason": "The short is well-cut with accurate subtitles, a clear hook banner at the top, and solid comedic pacing suitable for YouTube Shorts."
         }
       },
       "candidates": [
