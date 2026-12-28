@@ -1969,8 +1969,8 @@
           "qc_reason": "The rendered Short looks solid: hook banner is clear and untruncated at the top, yellow subtitles are well-positioned and accurate to the spoken audio within the safe zones, and the content flows naturally from start to finish."
         },
         "0SYl_V_3oLU_280_312": {
-          "status": "pending_approval",
-          "drive_file_id": "149mYSnFaCYRagwE82DqROvqWOywF2SXX",
+          "status": "uploaded",
+          "drive_file_id": null,
           "source_url": "https://www.youtube.com/watch?v=0SYl_V_3oLU",
           "score": 94,
           "comment_prompt": "How did your theater react to RDJ?",
@@ -2223,7 +2223,9 @@
               }
             ]
           },
-          "qc_reason": "The short is well-formatted, hook banner is clear, subtitles are correctly positioned and aligned with the audio without any noticeable typos, and the clip has a strong narrative flow."
+          "qc_reason": "The short is well-formatted, hook banner is clear, subtitles are correctly positioned and aligned with the audio without any noticeable typos, and the clip has a strong narrative flow.",
+          "youtube_id": "8W1Eec_7r_k",
+          "publish_at": "2026-12-28T16:00:00Z"
         },
         "0SYl_V_3oLU_322_348": {
           "status": "pending_approval",
@@ -2592,7 +2594,8 @@
     "2026-12-27T11:00:00Z",
     "2026-12-27T16:00:00Z",
     "2026-12-28T06:00:00Z",
-    "2026-12-28T11:00:00Z"
+    "2026-12-28T11:00:00Z",
+    "2026-12-28T16:00:00Z"
   ],
   "last_update_id": 177033975,
   "awaiting_edit_clip": null,
